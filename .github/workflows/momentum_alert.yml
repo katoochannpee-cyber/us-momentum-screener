@@ -1,0 +1,75 @@
+name: US Momentum Alert
+
+# 米国市場の場中、30分ごとに「買いゾーン銘柄の R2G・高値抜け」を Discord に通知する。
+# GitHub の定期実行は数分〜十数分遅れることがある。
+# UTC 13:00〜21:30 に起動し、米国東部時間 9:55〜16:05 以外はすぐ終了する（夏時間・冬時間の両方に対応）。
+
+on:
+  schedule:
+    - cron: "0,30 13-21 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "LIVE=本番 / TEST=時間に関係なく今すぐ送信（重複送信あり・記録しない） / DRY=送信せずログに表示"
+        type: choice
+        default: TEST
+        options: [TEST, DRY, LIVE]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-momentum-alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 場中かどうか確認
+        id: gate
+        run: |
+          MODE="${{ inputs.mode || 'LIVE' }}"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" != "LIVE" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          HM=$(TZ=America/New_York date +%H%M)
+          if [ "$HM" -ge 0955 ] && [ "$HM" -le 1605 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ET $HM は時間外なので終了"; echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 依存関係
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: スクリーニングと通知
+        if: steps.gate.outputs.run == 'true'
+        env:
+          MODE: ${{ steps.gate.outputs.mode }}
+          DISCORD_US_WEBHOOK_URL: ${{ secrets.DISCORD_US_WEBHOOK_URL }}
+        run: python momentum_alert.py
+
+      - name: 送信済みの記録をコミット
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'LIVE'
+        run: |
+          git add state/sent.json signal_log.csv 2>/dev/null || true
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "alert: $(TZ=America/New_York date +'%Y-%m-%d %H:%M') ET"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            echo "push 失敗。リトライ $i"; sleep 5
+          done
+          exit 1

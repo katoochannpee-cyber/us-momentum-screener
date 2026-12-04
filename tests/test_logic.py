@@ -1,0 +1,44 @@
+"""12/3（米国）の実データで、作者のAIシグナルと同じ判定になるかを確かめる。
+python -m pytest -q tests/  または  python tests/test_logic.py"""
+import datetime as dt, json, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import momentum_alert as m
+
+ROWS = [  # TradingView スキャナーの値（12/3 引け時点。close[1] 等は 12/2）
+ {"symbol":"NYSE:ACN","name":"ACN","close":249.7,"open":231.81,"high":249.87,"low":230.45,"close[1]":235.43,"high[1]":236.22,"low[1]":230,"EMA21[1]":237.09953154758952,"EMA21[2]":237.26648470234846,"ATR[1]":9.672117285093167,"EMA50":228.47,"EMA200":209.90,"Perf.3M":30.05,"Perf.6M":38.02,"Perf.Y":-4.69,"SMA10|1W":236.9,"average_volume_30d_calc":5180883},
+ {"symbol":"NASDAQ:CDW","name":"CDW","close":181.21,"open":173.28,"high":185.73,"low":170.3031,"close[1]":173.3,"high[1]":174.8,"low[1]":171.75,"EMA21[1]":167.39432061615477,"EMA21[2]":166.80375267777026,"ATR[1]":7.849207169437362,"EMA50":160.46,"EMA200":146.66,"Perf.3M":18.43,"Perf.6M":31.71,"Perf.Y":26.73,"SMA10|1W":159.56,"average_volume_30d_calc":1554195},
+ {"symbol":"NYSE:U","name":"U","close":50.52,"open":52.285,"high":52.285,"low":49.0503,"close[1]":53.06,"high[1]":53.9647,"low[1]":51.9,"EMA21[1]":48.67640476520845,"EMA21[2]":48.238045241729296,"ATR[1]":2.8103776430118463,"EMA50":46.01,"EMA200":38.33,"Perf.3M":21.85,"Perf.6M":63.23,"Perf.Y":11.35,"SMA10|1W":45.93,"average_volume_30d_calc":12225095},
+ {"symbol":"NASDAQ:ABNB","name":"ABNB","close":182.18,"open":181.49,"high":183.05,"low":179.2,"close[1]":184.32,"high[1]":185.76,"low[1]":183.0241,"EMA21[1]":177.74020313946917,"EMA21[2]":177.0822234534161,"ATR[1]":6.348091464134674,"EMA50":174.33,"EMA200":157.51,"Perf.3M":-0.53,"Perf.6M":35.93,"Perf.Y":54.05,"SMA10|1W":174.69,"average_volume_30d_calc":4913495},
+]
+
+def setup(tmp):
+    m.STATE_PATH = Path(tmp) / "sent.json"; m.LOG_PATH = Path(tmp) / "log.csv"
+    m.WATCHLIST_PATH = Path(tmp) / "wl.txt"; m.WATCHLIST_PATH.write_text("ACN CDW U ABNB")
+    m.post_discord = lambda p, mode: None
+
+def test_zone_and_signals():
+    with tempfile.TemporaryDirectory() as tmp:
+        setup(tmp)
+        now = dt.datetime(2026, 12, 3, 10, 0, tzinfo=m.ET)
+        logs = m.run("LIVE", rows=ROWS, now_et=now)
+        got = {l["symbol"]: l for l in logs}
+        assert set(got) == {"NYSE:ACN", "NASDAQ:CDW"}, got.keys()      # U・ABNB は前日の引けで買いゾーンの上
+        assert got["NYSE:ACN"]["signal"] == "R2G+高値抜け"
+        assert abs(got["NYSE:ACN"]["dist_atr"] - (-0.17)) < 0.01      # 作者のAI：構造距離 −0.17×ATR
+        assert got["NASDAQ:CDW"]["signal"] == "R2G+高値抜け"
+        # 同じ日の2回目は重複通知しない
+        assert m.run("LIVE", rows=ROWS, now_et=now.replace(hour=10, minute=30)) == []
+        # 翌日は新しく数える
+        assert len(m.run("LIVE", rows=ROWS, now_et=dt.datetime(2026, 12, 4, 10, 0, tzinfo=m.ET))) == 2
+
+def test_market_window():
+    f = lambda *a: m.market_window(dt.datetime(*a, tzinfo=m.ET))[0]
+    assert f(2026, 12, 3, 10, 0) and f(2026, 12, 3, 16, 4)
+    assert not f(2026, 12, 3, 9, 40) and not f(2026, 12, 3, 16, 10)
+    assert not f(2026, 12, 5, 11, 0)          # 土曜
+    assert not f(2026, 12, 25, 11, 0)         # クリスマス
+    assert not f(2026, 12, 24, 13, 30)        # 短縮取引の引け後
+
+if __name__ == "__main__":
+    test_zone_and_signals(); test_market_window(); print("すべて合格")

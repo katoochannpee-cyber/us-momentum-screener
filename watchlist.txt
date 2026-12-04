@@ -1,0 +1,5 @@
+# オンデック（監視）リスト。RSなどの条件に関係なく、買いゾーンに入れば通知対象になります。
+# ティッカーをカンマ・空白・改行区切りで。# 以降はコメント。
+# 作者の 12/4 のプラン＋オンデック
+U, ABNB, FROG, RCL, ANET, ACN
+CROX, ANF, BBY, ZETA, TXN, VSAT, MPWR, DBX, EPAM, RBRK, PAYC
