@@ -6,7 +6,7 @@ name: US Momentum Alert
 
 on:
   schedule:
-    - cron: "0,30 13-21 * * 1-5"
+    - cron: "7,37 13-21 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
