@@ -1,1 +1,30 @@
-{}
+{
+ "date": "2026-12-07",
+ "sent": {
+  "NASDAQ:ABNB": [
+   "高値抜け"
+  ],
+  "NASDAQ:CDNA": [
+   "高値抜け"
+  ],
+  "NYSE:RNG": [
+   "高値抜け"
+  ],
+  "NASDAQ:SYRE": [
+   "R2G"
+  ],
+  "NASDAQ:XMTR": [
+   "R2G"
+  ],
+  "NASDAQ:CGON": [
+   "R2G"
+  ],
+  "NYSE:COLD": [
+   "高値抜け"
+  ],
+  "NASDAQ:GH": [
+   "R2G"
+  ]
+ },
+ "summary_sent": true
+}
