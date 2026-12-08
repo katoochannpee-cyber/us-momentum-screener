@@ -52,6 +52,12 @@
   ],
   "NASDAQ:GH": [
    "高値抜け"
+  ],
+  "NYSE:RCL": [
+   "高値抜け"
+  ],
+  "NYSE:TREX": [
+   "R2G"
   ]
  },
  "summary_sent": true
