@@ -1,28 +1,43 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-08",
  "sent": {
-  "NASDAQ:ABNB": [
+  "NYSE:ZETA": [
    "高値抜け"
   ],
-  "NASDAQ:CDNA": [
+  "NYSE:U": [
    "高値抜け"
   ],
-  "NYSE:RNG": [
-   "高値抜け"
-  ],
-  "NASDAQ:SYRE": [
+  "NYSE:ACN": [
    "R2G"
   ],
-  "NASDAQ:XMTR": [
-   "R2G"
-  ],
-  "NASDAQ:CGON": [
-   "R2G"
-  ],
-  "NYSE:COLD": [
+  "NYSE:ANET": [
    "高値抜け"
   ],
-  "NASDAQ:GH": [
+  "NYSE:HNGE": [
+   "高値抜け"
+  ],
+  "NYSE:ELF": [
+   "R2G"
+  ],
+  "NYSE:RRC": [
+   "高値抜け"
+  ],
+  "NYSE:KVYO": [
+   "R2G"
+  ],
+  "NASDAQ:BSY": [
+   "R2G"
+  ],
+  "NYSE:GME": [
+   "R2G"
+  ],
+  "NYSE:GRMN": [
+   "R2G"
+  ],
+  "NYSE:IQV": [
+   "R2G"
+  ],
+  "NYSE:TYL": [
    "R2G"
   ]
  },
