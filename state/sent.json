@@ -35,10 +35,23 @@
    "R2G"
   ],
   "NYSE:IQV": [
-   "R2G"
+   "R2G",
+   "高値抜け"
   ],
   "NYSE:TYL": [
    "R2G"
+  ],
+  "NASDAQ:LFST": [
+   "高値抜け"
+  ],
+  "NASDAQ:TGTX": [
+   "R2G"
+  ],
+  "NASDAQ:BTSG": [
+   "高値抜け"
+  ],
+  "NASDAQ:GH": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
