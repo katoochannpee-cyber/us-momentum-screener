@@ -11,7 +11,8 @@
   ],
   "NASDAQ:MPWR": [
    "R2G",
-   "21EMA奪還"
+   "21EMA奪還",
+   "高値抜け"
   ],
   "NASDAQ:ACHC": [
    "R2G",
@@ -50,7 +51,8 @@
    "高値抜け"
   ],
   "NASDAQ:PTGX": [
-   "R2G"
+   "R2G",
+   "高値抜け"
   ],
   "NYSE:HUM": [
    "21EMA奪還",
@@ -70,7 +72,8 @@
    "R2G"
   ],
   "NYSE:RAL": [
-   "R2G"
+   "R2G",
+   "高値抜け"
   ],
   "NYSE:GRMN": [
    "R2G",
@@ -82,6 +85,13 @@
   ],
   "NYSE:ANET": [
    "R2G"
+  ],
+  "NASDAQ:SYRE": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:ENTG": [
+   "R2G",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
