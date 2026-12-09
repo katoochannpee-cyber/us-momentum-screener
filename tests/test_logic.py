@@ -24,13 +24,24 @@ def test_zone_and_signals():
         logs = m.run("LIVE", rows=ROWS, now_et=now)
         got = {l["symbol"]: l for l in logs}
         assert set(got) == {"NYSE:ACN", "NASDAQ:CDW"}, got.keys()      # U・ABNB は前日の引けで買いゾーンの上
-        assert got["NYSE:ACN"]["signal"] == "R2G+高値抜け"
+        assert got["NYSE:ACN"]["signal"] == "R2G+高値抜け+21EMA奪還"   # 寄り231.81 < 21EMA 237.10 → 引け249.70
         assert abs(got["NYSE:ACN"]["dist_atr"] - (-0.17)) < 0.01      # 作者のAI：構造距離 −0.17×ATR
         assert got["NASDAQ:CDW"]["signal"] == "R2G+高値抜け"
         # 同じ日の2回目は重複通知しない
         assert m.run("LIVE", rows=ROWS, now_et=now.replace(hour=10, minute=30)) == []
         # 翌日は新しく数える
         assert len(m.run("LIVE", rows=ROWS, now_et=dt.datetime(2026, 12, 4, 10, 0, tzinfo=m.ET))) == 2
+
+def test_ema_reclaim_rbrk():
+    """12/8 RBRK：前日終値より上で寄ったのでR2Gではなく、前日高値も抜けていない。
+    作者は「安く始まってから21EMAを超えたタイミングで買った」→ 21EMA奪還だけが出ること。"""
+    r = {"close": 119.79, "open": 111.38, "close[1]": 110.47, "high[1]": 121.81, "EMA21[1]": 112.6}
+    assert m.detect(r, {}) == ["21EMA奪還"]
+    r2 = dict(r, close=112.0)          # まだ21EMAの下
+    assert m.detect(r2, {}) == []
+    r3 = dict(r, open=113.5)           # 21EMAの上で寄った日は奪還ではない
+    assert m.detect(r3, {}) == []
+
 
 def test_market_window():
     f = lambda *a: m.market_window(dt.datetime(*a, tzinfo=m.ET))[0]

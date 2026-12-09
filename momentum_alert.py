@@ -8,6 +8,9 @@ TT@tradetool 型のRSセットアップを再現し、米国市場の場中30分
 合図（作者のAIシグナルに合わせた日中版）
   R2G     : 前日終値より下で寄り付き、現在値が前日終値を回復
   高値抜け : 現在値が前日高値を上抜け
+  21EMA奪還: 21EMAより下で寄り付き、現在値が21EMAを上抜け（作者のRBRK 12/8の買い方）
+             当日の21EMA = EMA21[1] + 2/22×(価格−EMA21[1]) なので、
+             「寄り < EMA21[1] かつ 現在値 > EMA21[1]」と同じ判定になる
 
 買いゾーン（前日の引け時点）
   21EMA[1] − 0.5×ATR[1] 〜 21EMA[1] + 1.0×ATR[1] の中に前日終値がある
@@ -200,6 +203,7 @@ def passes_screen(r: dict, rs: int | None) -> tuple[bool, str]:
 def detect(r: dict, z: dict) -> list[str]:
     """場中の合図。"""
     px, op, c1, h1 = num(r.get("close")), num(r.get("open")), num(r.get("close[1]")), num(r.get("high[1]"))
+    e1 = num(r.get("EMA21[1]"))
     if None in (px, op, c1, h1):
         return []
     sig = []
@@ -207,6 +211,8 @@ def detect(r: dict, z: dict) -> list[str]:
         sig.append("R2G")
     if px > h1:
         sig.append("高値抜け")
+    if e1 is not None and op < e1 and px > e1:
+        sig.append("21EMA奪還")
     return sig
 
 
@@ -292,6 +298,7 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
             {"name": "目標（2R）", "value": f"{tgt:.2f}", "inline": True},
             {"name": "リスク", "value": f"{risk / px * 100:.1f}%", "inline": True},
             {"name": "RS", "value": str(c["rs"] or "—"), "inline": True},
+            {"name": "21EMA（前日）", "value": f"{r['EMA21[1]']:.2f}", "inline": True},
             {"name": "21EMA距離／傾き", "value": f"{z['dist']:+.2f}ATR／{(z['slope'] or 0):+.2f}", "inline": True},
             {"name": "買いレンジ", "value": f"{z['lo']:.2f}〜{z['hi']:.2f}", "inline": True},
         ],
@@ -303,14 +310,14 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
     for c in cands[:25]:
         r, z = c["r"], c["z"]
         mark = "★" if c["deck"] else "・"
-        lines.append(f"{mark}**{r['name']}** RS{c['rs'] or '—'}  R2G {r['close[1]']:.2f} / 高値 {r['high[1]']:.2f} / 損切り {z['lo']:.2f}")
+        lines.append(f"{mark}**{r['name']}** RS{c['rs'] or '—'}  R2G {r['close[1]']:.2f} / 高値 {r['high[1]']:.2f} / 21EMA {r['EMA21[1]']:.2f} / 損切り {z['lo']:.2f}")
     more = f"\n…ほか {len(cands) - 25} 銘柄" if len(cands) > 25 else ""
     jst = now_et.astimezone(JST)
     return {"embeds": [{
         "title": f"📋 今日の監視：買いゾーン {len(cands)} 銘柄（{jst:%m/%d %H:%M} JST）",
         "description": ("\n".join(lines) + more) if lines else "買いゾーンの銘柄はありません",
         "color": 0x3B82F6,
-        "footer": {"text": "★＝オンデック。R2G＝前日終値を下で寄って回復、高値＝前日高値の上抜けで通知します"},
+        "footer": {"text": "★＝オンデック。R2G＝前日終値を下で寄って回復、高値＝前日高値の上抜け、21EMA奪還＝21EMAの下で寄って上抜けで通知します"},
     }]}
 
 
