@@ -1,69 +1,80 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "sent": {
-  "NYSE:ZETA": [
-   "高値抜け"
+  "NYSE:BBY": [
+   "R2G",
+   "21EMA奪還"
   ],
-  "NYSE:U": [
-   "高値抜け"
-  ],
-  "NYSE:ACN": [
-   "R2G"
-  ],
-  "NYSE:ANET": [
-   "高値抜け"
-  ],
-  "NYSE:HNGE": [
-   "高値抜け"
-  ],
-  "NYSE:ELF": [
-   "R2G"
-  ],
-  "NYSE:RRC": [
-   "高値抜け"
-  ],
-  "NYSE:KVYO": [
-   "R2G"
-  ],
-  "NASDAQ:BSY": [
-   "R2G"
-  ],
-  "NYSE:GME": [
+  "NYSE:RCL": [
    "R2G",
    "高値抜け"
   ],
-  "NYSE:GRMN": [
-   "R2G"
-  ],
-  "NYSE:IQV": [
+  "NASDAQ:MPWR": [
    "R2G",
-   "高値抜け"
+   "21EMA奪還"
   ],
-  "NYSE:TYL": [
-   "R2G"
-  ],
-  "NASDAQ:LFST": [
-   "高値抜け"
+  "NASDAQ:ACHC": [
+   "R2G",
+   "21EMA奪還"
   ],
   "NASDAQ:TGTX": [
+   "高値抜け"
+  ],
+  "NYSE:CRL": [
+   "R2G",
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:NSIT": [
    "R2G"
   ],
-  "NASDAQ:BTSG": [
+  "NYSE:P": [
+   "R2G",
    "高値抜け"
+  ],
+  "NYSE:TGT": [
+   "R2G"
+  ],
+  "NYSE:TREX": [
+   "高値抜け"
+  ],
+  "NYSE:RRC": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NYSE:YOU": [
+   "R2G",
+   "21EMA奪還"
   ],
   "NASDAQ:GH": [
    "高値抜け"
   ],
-  "NYSE:RCL": [
+  "NASDAQ:PTGX": [
+   "R2G"
+  ],
+  "NYSE:HUM": [
+   "21EMA奪還"
+  ],
+  "NYSE:GPN": [
    "高値抜け"
   ],
-  "NYSE:TREX": [
+  "NYSE:URI": [
    "R2G"
   ],
-  "NYSE:RYAN": [
+  "NYSE:COLD": [
    "R2G"
   ],
-  "NYSE:FDS": [
+  "NYSE:NUE": [
+   "R2G"
+  ],
+  "NYSE:RAL": [
+   "R2G"
+  ],
+  "NYSE:GRMN": [
+   "R2G"
+  ],
+  "NASDAQ:SHOP": [
+   "R2G",
    "高値抜け"
   ]
  },
