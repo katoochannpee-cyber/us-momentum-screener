@@ -105,6 +105,9 @@
    "R2G",
    "高値抜け",
    "21EMA奪還"
+  ],
+  "NASDAQ:NAVN": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
