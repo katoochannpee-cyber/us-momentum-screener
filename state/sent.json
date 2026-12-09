@@ -97,6 +97,9 @@
   "NYSE:DHT": [
    "R2G",
    "高値抜け"
+  ],
+  "NYSE:THC": [
+   "R2G"
   ]
  },
  "summary_sent": true
