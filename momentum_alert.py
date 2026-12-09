@@ -11,6 +11,7 @@ TT@tradetool 型のRSセットアップを再現し、米国市場の場中30分
   21EMA奪還: 21EMAより下で寄り付き、現在値が21EMAを上抜け（作者のRBRK 12/8の買い方）
              当日の21EMA = EMA21[1] + 2/22×(価格−EMA21[1]) なので、
              「寄り < EMA21[1] かつ 現在値 > EMA21[1]」と同じ判定になる
+  通知は1銘柄につき1日1回。価格が 買いレンジ上限＋0.5ATR を超えていたら通知しない（追いかけ買い防止）
 
 買いゾーン（前日の引け時点）
   21EMA[1] − 0.5×ATR[1] 〜 21EMA[1] + 1.0×ATR[1] の中に前日終値がある
@@ -53,6 +54,7 @@ CFG = {
     "slope_min": -0.03,    # 21EMA傾き下限（1日・ATR単位）
     "zone_lo": -0.5,       # 買いゾーン下限（21EMAからATR倍）
     "zone_hi": 1.0,        # 買いゾーン上限
+    "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
     "univ_px_min": 2.0,    # RS母集団：株価下限
     "univ_vol_min": 100_000,  # RS母集団：30日平均出来高下限
     "max_embeds": 10,      # Discord 1メッセージあたりの銘柄数
@@ -177,7 +179,7 @@ def zone_info(r: dict) -> dict | None:
     lo, hi = e1 + CFG["zone_lo"] * a1, e1 + CFG["zone_hi"] * a1
     dist = (c1 - e1) / a1
     slope = (e1 - e2) / a1 if e2 is not None else None
-    return {"lo": lo, "hi": hi, "dist": dist, "slope": slope, "in_zone": lo <= c1 <= hi,
+    return {"lo": lo, "hi": hi, "atr": a1, "dist": dist, "slope": slope, "in_zone": lo <= c1 <= hi,
             "flat_ok": slope is None or slope >= CFG["slope_min"]}
 
 
@@ -350,9 +352,15 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
     for c in cands:
         sigs = detect(c["r"], c["z"])
         sym = c["r"]["symbol"]
-        new = [s for s in sigs if mode == "TEST" or s not in st["sent"].get(sym, [])]
-        if not new:
+        if not sigs:
             continue
+        # 1銘柄につき1日1回だけ通知（2回目以降の合図は送らない）
+        if mode != "TEST" and st["sent"].get(sym):
+            continue
+        # 急騰で買いレンジを大きく抜けた銘柄は追いかけ買いになるので通知しない
+        if c["r"]["close"] > c["z"]["hi"] + CFG["chase_atr"] * c["z"]["atr"]:
+            continue
+        new = sigs
         st["sent"].setdefault(sym, []).extend(new)
         hits.append((c, new))
         r, z = c["r"], c["z"]

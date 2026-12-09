@@ -12,6 +12,10 @@ ROWS = [  # TradingView スキャナーの値（12/3 引け時点。close[1] 等
  {"symbol":"NASDAQ:ABNB","name":"ABNB","close":182.18,"open":181.49,"high":183.05,"low":179.2,"close[1]":184.32,"high[1]":185.76,"low[1]":183.0241,"EMA21[1]":177.74020313946917,"EMA21[2]":177.0822234534161,"ATR[1]":6.348091464134674,"EMA50":174.33,"EMA200":157.51,"Perf.3M":-0.53,"Perf.6M":35.93,"Perf.Y":54.05,"SMA10|1W":174.69,"average_volume_30d_calc":4913495},
 ]
 
+# 場中10時ごろを想定：CDWは引け（181.21）だと 上限＋0.5ATR（≈179.17）を超えるため、寄り直後の水準に置き換える
+ROWS[1] = dict(ROWS[1], close=176.0)
+
+
 def setup(tmp):
     m.STATE_PATH = Path(tmp) / "sent.json"; m.LOG_PATH = Path(tmp) / "log.csv"
     m.WATCHLIST_PATH = Path(tmp) / "wl.txt"; m.WATCHLIST_PATH.write_text("ACN CDW U ABNB")
@@ -41,6 +45,23 @@ def test_ema_reclaim_rbrk():
     assert m.detect(r2, {}) == []
     r3 = dict(r, open=113.5)           # 21EMAの上で寄った日は奪還ではない
     assert m.detect(r3, {}) == []
+
+
+def test_once_per_day_and_chase():
+    with tempfile.TemporaryDirectory() as tmp:
+        setup(tmp)
+        now = dt.datetime(2026, 12, 3, 10, 0, tzinfo=m.ET)
+        assert len(m.run("LIVE", rows=ROWS, now_et=now)) == 2
+        # 同じ日にさらに高値を更新しても、通知済みの銘柄は2回目を送らない
+        rows2 = [dict(r, close=r["close"] + 1, high=r["high"] + 1) for r in ROWS]
+        assert m.run("LIVE", rows=rows2, now_et=now.replace(minute=30)) == []
+    with tempfile.TemporaryDirectory() as tmp:
+        setup(tmp)
+        # NAVN型：前日は買いゾーン、当日急騰で 上限＋0.5ATR を超えた → 通知しない
+        r = dict(ROWS[1])            # CDW 上限 ≈ 167.39+7.85 = 175.24、＋0.5ATR ≈ 179.17
+        r["close"] = 185.0
+        logs = m.run("LIVE", rows=[r, ROWS[0]], now_et=dt.datetime(2026, 12, 3, 10, 0, tzinfo=m.ET))
+        assert {l["symbol"] for l in logs} == {"NYSE:ACN"}
 
 
 def test_market_window():
