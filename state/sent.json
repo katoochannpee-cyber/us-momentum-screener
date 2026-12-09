@@ -87,11 +87,15 @@
    "R2G"
   ],
   "NASDAQ:SYRE": [
-   "21EMA奪還"
+   "21EMA奪還",
+   "高値抜け"
   ],
   "NASDAQ:ENTG": [
    "R2G",
    "21EMA奪還"
+  ],
+  "NYSE:DHT": [
+   "R2G"
   ]
  },
  "summary_sent": true
