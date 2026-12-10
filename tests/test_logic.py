@@ -64,6 +64,22 @@ def test_once_per_day_and_chase():
         assert {l["symbol"] for l in logs} == {"NYSE:ACN"}
 
 
+def test_market_and_earnings_skip():
+    q_bad = {"close": 635.52, "close[1]": 653.69, "EMA21": 658.74, "EMA21[1]": 661.06, "SMA10|1W": 674.13}
+    q_ok = {"close": 690, "close[1]": 690, "EMA21": 660, "EMA21[1]": 660, "SMA10|1W": 670}
+    assert m.market_block(q_bad).startswith("QQQ終値 653.69")   # 作者の12/10の見送り理由と同じ数値
+    assert m.market_block(q_ok) is None and m.market_block(None) is None
+    today = dt.date(2026, 12, 10)
+    ts = dt.datetime(2026, 12, 18, 7, 0, tzinfo=m.ET).timestamp()
+    assert m.earnings_days({"earnings_release_next_date": ts}, today) == 6
+    with tempfile.TemporaryDirectory() as tmp:
+        setup(tmp)
+        rows = [dict(ROWS[0], earnings_release_next_date=ts), ROWS[1]]
+        logs = m.run("LIVE", rows=rows, now_et=dt.datetime(2026, 12, 3, 10, 0, tzinfo=m.ET), market=q_bad)
+        got = {l["symbol"]: l["skip"] for l in logs}
+        assert "QQQ終値" in got["NASDAQ:CDW"] and "QQQ終値" in got["NYSE:ACN"]
+
+
 def test_market_window():
     f = lambda *a: m.market_window(dt.datetime(*a, tzinfo=m.ET))[0]
     assert f(2026, 12, 3, 10, 0) and f(2026, 12, 3, 16, 4)

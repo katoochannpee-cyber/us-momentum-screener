@@ -11,6 +11,7 @@ TT@tradetool 型のRSセットアップを再現し、米国市場の場中30分
   21EMA奪還: 21EMAより下で寄り付き、現在値が21EMAを上抜け（作者のRBRK 12/8の買い方）
              当日の21EMA = EMA21[1] + 2/22×(価格−EMA21[1]) なので、
              「寄り < EMA21[1] かつ 現在値 > EMA21[1]」と同じ判定になる
+  QQQが21EMAと10週MAの両方より下、または決算まで7営業日以内なら「⛔ 見送り」として表示（作者のフィルター）
   通知は1銘柄につき1日1回。価格が 買いレンジ上限＋0.5ATR を超えていたら通知しない（追いかけ買い防止）
 
 買いゾーン（前日の引け時点）
@@ -54,6 +55,7 @@ CFG = {
     "slope_min": -0.03,    # 21EMA傾き下限（1日・ATR単位）
     "zone_lo": -0.5,       # 買いゾーン下限（21EMAからATR倍）
     "zone_hi": 1.0,        # 買いゾーン上限
+    "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
     "univ_px_min": 2.0,    # RS母集団：株価下限
     "univ_vol_min": 100_000,  # RS母集団：30日平均出来高下限
@@ -102,7 +104,12 @@ def market_window(now_et: dt.datetime) -> tuple[bool, str]:
 
 
 # ---------------- データ取得 ----------------
+EXTRA_COLS = ["earnings_release_next_date"]   # 取れなければ外して再取得する
+_extra_ok = True
+
+
 def scan(price_lo: float, price_hi: float | None) -> list[dict]:
+    global _extra_ok
     flt = [
         {"left": "type", "operation": "equal", "right": "stock"},
         {"left": "is_primary", "operation": "equal", "right": True},
@@ -116,7 +123,7 @@ def scan(price_lo: float, price_hi: float | None) -> list[dict]:
         "filter": flt,
         "markets": ["america"],
         "symbols": {"query": {"types": []}, "tickers": []},
-        "columns": COLS,
+        "columns": COLS + (EXTRA_COLS if _extra_ok else []),
         "sort": {"sortBy": "name", "sortOrder": "asc"},
         "range": [0, 5000],
         "options": {"lang": "en"},
@@ -124,11 +131,16 @@ def scan(price_lo: float, price_hi: float | None) -> list[dict]:
     for i in range(3):
         try:
             r = requests.post(SCAN_URL, headers=HEADERS, data=json.dumps(body), timeout=60)
+            if r.status_code == 400 and _extra_ok:
+                print(f"追加列が使えないため外します: {r.text[:200]}", file=sys.stderr)
+                _extra_ok = False
+                body["columns"] = COLS
+                r = requests.post(SCAN_URL, headers=HEADERS, data=json.dumps(body), timeout=60)
             r.raise_for_status()
             js = r.json()
             out = []
             for row in js.get("data", []):
-                d = dict(zip(COLS, row["d"]))
+                d = dict(zip(body["columns"], row["d"]))
                 d["symbol"] = row["s"]
                 out.append(d)
             return out
@@ -148,6 +160,48 @@ def fetch_universe() -> list[dict]:
     if len(rows) < 500:
         raise RuntimeError(f"取得できた銘柄が少なすぎます（{len(rows)}件）。スキャナーの仕様変更の可能性があります")
     return rows
+
+
+MKT_COLS = ["close", "close[1]", "EMA21", "EMA21[1]", "SMA10|1W"]
+
+
+def fetch_market() -> dict | None:
+    """QQQ の地合い。取れなければ None（フィルターなしで続行）。"""
+    body = {"symbols": {"tickers": ["NASDAQ:QQQ"], "query": {"types": []}}, "columns": MKT_COLS}
+    try:
+        r = requests.post(SCAN_URL, headers=HEADERS, data=json.dumps(body), timeout=30)
+        r.raise_for_status()
+        return dict(zip(MKT_COLS, r.json()["data"][0]["d"]))
+    except Exception as e:  # noqa: BLE001
+        print(f"QQQ取得失敗: {e}", file=sys.stderr)
+        return None
+
+
+def market_block(q: dict | None) -> str | None:
+    """作者のQQQフィルター：終値（前日）または現在値が 21EMA と 10週MA の両方を下回れば新規禁止。"""
+    if not q:
+        return None
+    w = num(q.get("SMA10|1W"))
+    c1, e1 = num(q.get("close[1]")), num(q.get("EMA21[1]"))
+    px, e = num(q.get("close")), num(q.get("EMA21"))
+    if w is None:
+        return None
+    if None not in (c1, e1) and c1 < e1 and c1 < w:
+        return f"QQQ終値 {c1:.2f} < 21EMA {e1:.2f} かつ < 10週MA {w:.2f}"
+    if None not in (px, e) and px < e and px < w:
+        return f"QQQ場中 {px:.2f} < 21EMA {e:.2f} かつ < 10週MA {w:.2f}"
+    return None
+
+
+def earnings_days(r: dict, today: dt.date) -> int | None:
+    """次の決算までの営業日数（土日を除く）。データがなければ None。"""
+    ts = num(r.get("earnings_release_next_date"))
+    if ts is None:
+        return None
+    d = dt.datetime.fromtimestamp(ts, ET).date()
+    if d < today:
+        return None
+    return sum(1 for i in range((d - today).days) if (today + dt.timedelta(days=i)).weekday() < 5)
 
 
 # ---------------- 計算 ----------------
@@ -252,9 +306,19 @@ def save_state(st: dict) -> None:
 
 
 def append_log(rows: list[dict]) -> None:
+    fields = list(rows[0].keys())
+    if LOG_PATH.exists():
+        with LOG_PATH.open(newline="") as f:
+            old = list(csv.DictReader(f))
+            head = list(old[0].keys()) if old else []
+        if head and head != fields:   # 列が増えたときは、古い行を空欄で埋めて書き直す
+            with LOG_PATH.open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=fields, restval="")
+                w.writeheader()
+                w.writerows({k: o.get(k, "") for k in fields} for o in old)
     new = not LOG_PATH.exists()
     with LOG_PATH.open("a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, fieldnames=fields)
         if new:
             w.writeheader()
         w.writerows(rows)
@@ -283,16 +347,18 @@ def post_discord(payloads: list[dict], mode: str) -> None:
 
 def signal_embed(c: dict, sigs: list[str]) -> dict:
     r, z = c["r"], c["z"]
+    skip = c.get("skip") or []
     px, c1, h1 = r["close"], r["close[1]"], r["high[1]"]
     stop = z["lo"]
     risk = px - stop
     tgt = px + 2 * risk
     deck = "（オンデック）" if c["deck"] else ""
     return {
-        "title": f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}",
+        "title": (f"⛔ {r['name']} 合図あり・見送り：{'・'.join(sigs)}{deck}" if skip
+                  else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}"),
         "url": tv_url(r["symbol"]),
-        "color": 0x22C55E,
-        "fields": [
+        "color": 0x9CA3AF if skip else 0x22C55E,
+        "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else []) + [
             {"name": "現在値", "value": f"{px:.2f}", "inline": True},
             {"name": "R2Gライン（前日終値）", "value": f"{c1:.2f}", "inline": True},
             {"name": "前日高値", "value": f"{h1:.2f}", "inline": True},
@@ -324,7 +390,8 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
 
 
 # ---------------- メイン ----------------
-def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime | None = None) -> list[dict]:
+def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime | None = None,
+        market: dict | None = None) -> list[dict]:
     now_et = now_et or dt.datetime.now(ET)
     if mode == "LIVE":
         ok, why = market_window(now_et)
@@ -337,8 +404,11 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             line = line.split("#")[0]
             deck.update(t.strip().upper() for t in line.replace(",", " ").split() if t.strip())
 
-    rows = rows if rows is not None else fetch_universe()
-    print(f"母集団 {len(rows)} 銘柄")
+    if rows is None:
+        rows = fetch_universe()
+        market = market if market is not None else fetch_market()
+    mkt_block = market_block(market)
+    print(f"母集団 {len(rows)} 銘柄" + (f" ／ 地合い：{mkt_block}" if mkt_block else ""))
     cands = build_candidates(rows, deck)
     print(f"買いゾーン {len(cands)} 銘柄（オンデック {sum(c['deck'] for c in cands)}）")
 
@@ -346,7 +416,10 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
     st = load_state(today)
     payloads, hits, logs = [], [], []
     if not st["summary_sent"] or mode == "TEST":
-        payloads.append(summary_payload(cands, now_et))
+        sp = summary_payload(cands, now_et)
+        if mkt_block:
+            sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
+        payloads.append(sp)
         st["summary_sent"] = True
 
     for c in cands:
@@ -361,6 +434,13 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if c["r"]["close"] > c["z"]["hi"] + CFG["chase_atr"] * c["z"]["atr"]:
             continue
         new = sigs
+        skip = []
+        if mkt_block:
+            skip.append(mkt_block)
+        ed = earnings_days(c["r"], now_et.date())
+        if ed is not None and ed <= CFG["earn_days"]:
+            skip.append(f"決算まで{ed}営業日（{CFG['earn_days']}日以内）")
+        c["skip"] = skip
         st["sent"].setdefault(sym, []).extend(new)
         hits.append((c, new))
         r, z = c["r"], c["z"]
@@ -370,6 +450,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "stop": round(z["lo"], 4), "target": round(r["close"] + 2 * (r["close"] - z["lo"]), 4),
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
             "deck": int(c["deck"]), "screen": c["screen"],
+            "skip": " / ".join(skip),
         })
 
     for i in range(0, len(hits), CFG["max_embeds"]):
