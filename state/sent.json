@@ -32,6 +32,12 @@
   ],
   "NYSE:HUM": [
    "高値抜け"
+  ],
+  "NYSE:P": [
+   "R2G"
+  ],
+  "NASDAQ:BTSG": [
+   "R2G"
   ]
  },
  "summary_sent": true
