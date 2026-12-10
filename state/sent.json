@@ -1,113 +1,25 @@
 {
- "date": "2026-12-09",
+ "date": "2026-12-10",
  "sent": {
+  "NYSE:ZETA": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:FROG": [
+   "R2G"
+  ],
+  "NYSE:ACN": [
+   "21EMA奪還"
+  ],
   "NYSE:BBY": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NYSE:RCL": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:MPWR": [
-   "R2G",
-   "21EMA奪還",
-   "高値抜け"
-  ],
-  "NASDAQ:ACHC": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NASDAQ:TGTX": [
-   "高値抜け"
-  ],
-  "NYSE:CRL": [
-   "R2G",
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NASDAQ:NSIT": [
    "R2G"
-  ],
-  "NYSE:P": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:TGT": [
-   "R2G"
-  ],
-  "NYSE:TREX": [
-   "高値抜け"
-  ],
-  "NYSE:RRC": [
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NYSE:YOU": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NASDAQ:GH": [
-   "高値抜け"
-  ],
-  "NASDAQ:PTGX": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:HUM": [
-   "21EMA奪還",
-   "R2G"
-  ],
-  "NYSE:GPN": [
-   "高値抜け"
-  ],
-  "NYSE:URI": [
-   "R2G"
-  ],
-  "NYSE:COLD": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NYSE:NUE": [
-   "R2G"
-  ],
-  "NYSE:RAL": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:GRMN": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:SHOP": [
-   "R2G",
-   "高値抜け"
   ],
   "NYSE:ANET": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:SEZL": [
    "R2G"
-  ],
-  "NASDAQ:SYRE": [
-   "21EMA奪還",
-   "高値抜け"
-  ],
-  "NASDAQ:ENTG": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NYSE:DHT": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:THC": [
-   "R2G"
-  ],
-  "NYSE:MOH": [
-   "R2G",
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NASDAQ:NAVN": [
-   "高値抜け"
   ]
  },
  "summary_sent": true
