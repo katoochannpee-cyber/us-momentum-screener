@@ -20,6 +20,18 @@
   ],
   "NASDAQ:SEZL": [
    "R2G"
+  ],
+  "NYSE:ANF": [
+   "R2G"
+  ],
+  "NASDAQ:VSAT": [
+   "R2G"
+  ],
+  "NYSE:YOU": [
+   "R2G"
+  ],
+  "NYSE:HUM": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
