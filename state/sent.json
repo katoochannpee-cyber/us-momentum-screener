@@ -120,6 +120,17 @@
   ],
   "NASDAQ:WWD": [
    "高値抜け"
+  ],
+  "NYSE:ANET": [
+   "R2G",
+   "21EMA奪還"
+  ],
+  "NASDAQ:KOD": [
+   "高値抜け"
+  ],
+  "NASDAQ:AXGN": [
+   "R2G",
+   "高値抜け"
   ]
  },
  "summary_sent": true
