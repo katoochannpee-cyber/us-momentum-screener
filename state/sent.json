@@ -75,6 +75,27 @@
   ],
   "NASDAQ:DUOL": [
    "高値抜け"
+  ],
+  "NASDAQ:CDNA": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:QLYS": [
+   "R2G"
+  ],
+  "NASDAQ:RELY": [
+   "高値抜け"
+  ],
+  "NASDAQ:CHYM": [
+   "21EMA奪還"
+  ],
+  "NYSE:AMG": [
+   "R2G"
+  ],
+  "NYSE:SARO": [
+   "高値抜け"
+  ],
+  "NYSE:SITE": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
