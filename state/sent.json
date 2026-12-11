@@ -96,6 +96,30 @@
   ],
   "NYSE:SITE": [
    "高値抜け"
+  ],
+  "NYSE:U": [
+   "R2G"
+  ],
+  "NASDAQ:DBX": [
+   "R2G"
+  ],
+  "NASDAQ:MPWR": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:ZS": [
+   "R2G"
+  ],
+  "NASDAQ:CVLT": [
+   "R2G"
+  ],
+  "NYSE:VVV": [
+   "高値抜け"
+  ],
+  "NYSE:RAL": [
+   "R2G"
+  ],
+  "NASDAQ:WWD": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
