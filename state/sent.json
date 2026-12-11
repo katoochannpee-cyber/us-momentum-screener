@@ -1,49 +1,80 @@
 {
- "date": "2026-12-10",
+ "date": "2026-12-11",
  "sent": {
-  "NYSE:ZETA": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:FROG": [
-   "R2G"
-  ],
-  "NYSE:ACN": [
-   "21EMA奪還"
-  ],
-  "NYSE:BBY": [
-   "R2G"
-  ],
-  "NYSE:ANET": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:SEZL": [
-   "R2G"
-  ],
   "NYSE:ANF": [
-   "R2G"
-  ],
-  "NASDAQ:VSAT": [
-   "R2G"
-  ],
-  "NYSE:YOU": [
-   "R2G"
-  ],
-  "NYSE:HUM": [
+   "R2G",
    "高値抜け"
   ],
-  "NYSE:P": [
+  "NYSE:PAYC": [
+   "R2G"
+  ],
+  "NYSE:RCL": [
+   "高値抜け"
+  ],
+  "NYSE:GKOS": [
+   "R2G"
+  ],
+  "NASDAQ:DNTH": [
    "R2G"
   ],
   "NASDAQ:BTSG": [
+   "高値抜け"
+  ],
+  "NASDAQ:PCTY": [
+   "R2G"
+  ],
+  "NASDAQ:SAIL": [
+   "R2G",
+   "21EMA奪還"
+  ],
+  "NYSE:THC": [
+   "高値抜け"
+  ],
+  "NASDAQ:PTGX": [
+   "R2G"
+  ],
+  "NYSE:EAT": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NYSE:CSL": [
+   "高値抜け"
+  ],
+  "NASDAQ:DLTR": [
+   "高値抜け"
+  ],
+  "NYSE:ITT": [
+   "R2G"
+  ],
+  "NYSE:SJM": [
+   "高値抜け"
+  ],
+  "NYSE:CCL": [
+   "高値抜け"
+  ],
+  "NYSE:MOH": [
    "R2G"
   ],
   "NASDAQ:NXST": [
+   "高値抜け"
+  ],
+  "NASDAQ:MTCH": [
    "R2G"
   ],
-  "NASDAQ:KOD": [
+  "NYSE:DG": [
+   "高値抜け"
+  ],
+  "NYSE:HCA": [
+   "高値抜け"
+  ],
+  "NASDAQ:OLLI": [
    "R2G"
+  ],
+  "NASDAQ:POOL": [
+   "高値抜け"
+  ],
+  "NASDAQ:DUOL": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
