@@ -131,6 +131,9 @@
   "NASDAQ:AXGN": [
    "R2G",
    "高値抜け"
+  ],
+  "NASDAQ:NBIX": [
+   "R2G"
   ]
  },
  "summary_sent": true
