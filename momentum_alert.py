@@ -47,7 +47,7 @@ JST = ZoneInfo("Asia/Tokyo")
 
 # ---------------- 設定（作者に合わせた初期値） ----------------
 CFG = {
-    "rs_min": 75,          # RS下限（作者のRSより中位で5〜10低く出るため75）（オンデック銘柄には適用しない）
+    "rs_min": 80,          # RS下限（オンデック銘柄には適用しない）
     "px_min": 10.0,        # 株価下限
     "dv_min_m": 80.0,      # 30日平均売買代金の下限（百万ドル）
     "atr_pct_min": 3.0,    # ATR% 下限
@@ -57,8 +57,8 @@ CFG = {
     "zone_hi": 1.0,        # 買いゾーン上限
     "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
-    "univ_px_min": 2.0,    # RS母集団：株価下限
-    "univ_vol_min": 100_000,  # RS母集団：30日平均出来高下限
+    "univ_px_min": 1.0,    # RS母集団：株価下限
+    "univ_vol_min": 50_000,   # RS母集団：30日平均出来高下限
     "max_embeds": 10,      # Discord 1メッセージあたりの銘柄数
 }
 
@@ -111,8 +111,7 @@ _extra_ok = True
 def scan(price_lo: float, price_hi: float | None) -> list[dict]:
     global _extra_ok
     flt = [
-        {"left": "type", "operation": "equal", "right": "stock"},
-        {"left": "is_primary", "operation": "equal", "right": True},
+        {"left": "type", "operation": "in_range", "right": ["stock", "dr", "fund"]},  # RS母集団はETF・ADRも含める（作者のRSに合わせる）
         {"left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]},
         {"left": "average_volume_30d_calc", "operation": "egreater", "right": CFG["univ_vol_min"]},
         {"left": "close", "operation": "egreater", "right": price_lo},
@@ -152,9 +151,9 @@ def scan(price_lo: float, price_hi: float | None) -> list[dict]:
 
 def fetch_universe() -> list[dict]:
     rows, seen = [], set()
-    for lo, hi in [(CFG["univ_px_min"], 20), (20, 80), (80, None)]:
+    for lo, hi in [(CFG["univ_px_min"], 5), (5, 20), (20, 80), (80, None)]:
         for r in scan(lo, hi):
-            if r["symbol"] not in seen:
+            if r["symbol"] not in seen and r.get("is_primary") is not False:
                 seen.add(r["symbol"])
                 rows.append(r)
     if len(rows) < 500:
@@ -210,15 +209,15 @@ def num(x):
 
 
 def rs_scores(rows: list[dict]) -> dict[str, int]:
-    """IBD式: 2×3M + 6M + 9M(≈6Mと12Mの平均) + 12M を母集団で1〜99の順位に。"""
+    """0.4×3M + 0.2×6M + 0.4×12M を母集団（株・ADR・ETF）で1〜99の順位に。
+    作者の12/10プラン27銘柄のRSで当てはめ、平均誤差1.3・偏り0になった組み合わせ。"""
     sc = []
     for r in rows:
         p3, p6, py = num(r.get("Perf.3M")), num(r.get("Perf.6M")), num(r.get("Perf.Y"))
         if p3 is None or p6 is None:
             continue
         py = py if py is not None else p6
-        p9 = (p6 + py) / 2
-        s = 2 * (1 + p3 / 100) + (1 + p6 / 100) + (1 + p9 / 100) + (1 + py / 100)
+        s = 0.4 * p3 + 0.2 * p6 + 0.4 * py
         sc.append((s, r["symbol"]))
     sc.sort()
     n = len(sc)
@@ -276,6 +275,8 @@ def build_candidates(rows: list[dict], deck: set[str]) -> list[dict]:
     rs = rs_scores(rows)
     out = []
     for r in rows:
+        if r.get("type") == "fund":   # ETFはRSの比較用。合図の対象にはしない
+            continue
         tk = r["name"]
         is_deck = tk in deck
         z = zone_info(r)
