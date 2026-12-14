@@ -71,6 +71,10 @@
   "NASDAQ:TLN": [
    "高値抜け",
    "21EMA奪還"
+  ],
+  "NASDAQ:NBIX": [
+   "R2G",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
