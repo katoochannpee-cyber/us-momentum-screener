@@ -75,6 +75,9 @@
   "NASDAQ:NBIX": [
    "R2G",
    "21EMA奪還"
+  ],
+  "NYSE:DG": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
