@@ -1,142 +1,76 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-14",
  "sent": {
-  "NYSE:ANF": [
+  "NYSE:ZETA": [
+   "高値抜け"
+  ],
+  "NYSE:U": [
+   "高値抜け"
+  ],
+  "NYSE:ANET": [
+   "高値抜け"
+  ],
+  "NASDAQ:MPWR": [
    "R2G",
-   "高値抜け"
-  ],
-  "NYSE:PAYC": [
-   "R2G"
-  ],
-  "NYSE:RCL": [
-   "高値抜け"
-  ],
-  "NYSE:GKOS": [
-   "R2G"
-  ],
-  "NASDAQ:DNTH": [
-   "R2G"
-  ],
-  "NASDAQ:BTSG": [
-   "高値抜け"
-  ],
-  "NASDAQ:PCTY": [
-   "R2G"
-  ],
-  "NASDAQ:SAIL": [
-   "R2G",
-   "21EMA奪還"
-  ],
-  "NYSE:THC": [
-   "高値抜け"
-  ],
-  "NASDAQ:PTGX": [
-   "R2G"
-  ],
-  "NYSE:EAT": [
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NYSE:CSL": [
-   "高値抜け"
-  ],
-  "NASDAQ:DLTR": [
-   "高値抜け"
-  ],
-  "NYSE:ITT": [
-   "R2G"
-  ],
-  "NYSE:SJM": [
-   "高値抜け"
-  ],
-  "NYSE:CCL": [
-   "高値抜け"
-  ],
-  "NYSE:MOH": [
-   "R2G"
-  ],
-  "NASDAQ:NXST": [
-   "高値抜け"
-  ],
-  "NASDAQ:MTCH": [
-   "R2G"
-  ],
-  "NYSE:DG": [
-   "高値抜け"
-  ],
-  "NYSE:HCA": [
-   "高値抜け"
-  ],
-  "NASDAQ:OLLI": [
-   "R2G"
-  ],
-  "NASDAQ:POOL": [
-   "高値抜け"
-  ],
-  "NASDAQ:DUOL": [
    "高値抜け"
   ],
   "NASDAQ:CDNA": [
+   "高値抜け"
+  ],
+  "NASDAQ:TENB": [
+   "R2G"
+  ],
+  "NYSE:HNGE": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:SYRE": [
+   "高値抜け"
+  ],
+  "NASDAQ:LFST": [
+   "高値抜け"
+  ],
+  "NYSE:BOX": [
+   "高値抜け"
+  ],
+  "NASDAQ:KYMR": [
    "21EMA奪還"
   ],
   "NASDAQ:QLYS": [
    "R2G"
   ],
-  "NASDAQ:RELY": [
+  "NASDAQ:SEZL": [
    "高値抜け"
-  ],
-  "NASDAQ:CHYM": [
-   "21EMA奪還"
-  ],
-  "NYSE:AMG": [
-   "R2G"
-  ],
-  "NYSE:SARO": [
-   "高値抜け"
-  ],
-  "NYSE:SITE": [
-   "高値抜け"
-  ],
-  "NYSE:U": [
-   "R2G"
-  ],
-  "NASDAQ:DBX": [
-   "R2G"
-  ],
-  "NASDAQ:MPWR": [
-   "21EMA奪還"
   ],
   "NASDAQ:ZS": [
-   "R2G"
-  ],
-  "NASDAQ:CVLT": [
-   "R2G"
-  ],
-  "NYSE:VVV": [
-   "高値抜け"
-  ],
-  "NYSE:RAL": [
-   "R2G"
-  ],
-  "NASDAQ:WWD": [
-   "高値抜け"
-  ],
-  "NYSE:ANET": [
    "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:SAIL": [
+   "高値抜け"
+  ],
+  "NASDAQ:DOCU": [
+   "高値抜け"
+  ],
+  "NASDAQ:GH": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:KNTK": [
    "21EMA奪還"
   ],
-  "NASDAQ:KOD": [
+  "NASDAQ:SOLS": [
    "高値抜け"
   ],
-  "NASDAQ:AXGN": [
+  "NASDAQ:CHKP": [
+   "R2G"
+  ],
+  "NASDAQ:PLTR": [
    "R2G",
    "高値抜け"
   ],
-  "NASDAQ:NBIX": [
-   "R2G"
-  ],
-  "NYSE:ZETA": [
-   "R2G"
+  "NASDAQ:TLN": [
+   "高値抜け",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
