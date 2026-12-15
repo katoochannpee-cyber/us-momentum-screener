@@ -31,6 +31,16 @@
   ],
   "NASDAQ:RGLD": [
    "21EMA奪還"
+  ],
+  "NASDAQ:CVLT": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:GH": [
+   "高値抜け"
+  ],
+  "NYSE:RAL": [
+   "R2G",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
