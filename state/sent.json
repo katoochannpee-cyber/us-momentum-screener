@@ -1,92 +1,36 @@
 {
- "date": "2026-12-14",
+ "date": "2026-12-15",
  "sent": {
-  "NYSE:ZETA": [
-   "高値抜け"
-  ],
-  "NYSE:U": [
-   "高値抜け"
-  ],
-  "NYSE:ANET": [
-   "高値抜け"
-  ],
-  "NASDAQ:MPWR": [
-   "R2G",
-   "高値抜け"
+  "NASDAQ:ERAS": [
+   "R2G"
   ],
   "NASDAQ:CDNA": [
    "高値抜け"
   ],
-  "NASDAQ:TENB": [
-   "R2G"
-  ],
   "NYSE:HNGE": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:SYRE": [
    "高値抜け"
   ],
   "NASDAQ:LFST": [
    "高値抜け"
   ],
-  "NYSE:BOX": [
-   "高値抜け"
-  ],
-  "NASDAQ:KYMR": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:QLYS": [
-   "R2G"
-  ],
-  "NASDAQ:SEZL": [
-   "高値抜け"
-  ],
-  "NASDAQ:ZS": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:SAIL": [
-   "高値抜け"
-  ],
-  "NASDAQ:DOCU": [
-   "高値抜け"
-  ],
-  "NASDAQ:GH": [
-   "R2G",
-   "高値抜け"
-  ],
   "NYSE:KNTK": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:SOLS": [
-   "高値抜け"
-  ],
-  "NASDAQ:CHKP": [
-   "R2G"
-  ],
-  "NASDAQ:PLTR": [
    "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:TLN": [
    "高値抜け",
    "21EMA奪還"
   ],
-  "NASDAQ:NBIX": [
+  "NYSE:TRGP": [
    "R2G",
+   "高値抜け",
    "21EMA奪還"
   ],
-  "NYSE:DG": [
+  "NASDAQ:TLN": [
    "高値抜け"
   ],
-  "NYSE:GKOS": [
-   "高値抜け"
+  "NYSE:ALSN": [
+   "21EMA奪還"
   ],
-  "NYSE:THC": [
-   "高値抜け"
-  ],
-  "NYSE:EAT": [
-   "高値抜け"
+  "NASDAQ:RGLD": [
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
