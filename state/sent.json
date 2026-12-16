@@ -81,6 +81,12 @@
   ],
   "NASDAQ:SOLS": [
    "高値抜け"
+  ],
+  "NYSE:ZETA": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:PLTR": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
