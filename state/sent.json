@@ -50,6 +50,15 @@
   ],
   "NASDAQ:SNPS": [
    "高値抜け"
+  ],
+  "NASDAQ:ABNB": [
+   "R2G"
+  ],
+  "NASDAQ:SYRE": [
+   "高値抜け"
+  ],
+  "NYSE:ELAN": [
+   "R2G"
   ]
  },
  "summary_sent": true
