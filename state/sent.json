@@ -25,6 +25,31 @@
   "NASDAQ:EQIX": [
    "R2G",
    "高値抜け"
+  ],
+  "NASDAQ:FROG": [
+   "高値抜け"
+  ],
+  "NASDAQ:KYMR": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:CVLT": [
+   "高値抜け"
+  ],
+  "NYSE:HUM": [
+   "R2G",
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NYSE:MOH": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:DG": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:SNPS": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
