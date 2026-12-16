@@ -62,6 +62,19 @@
   ],
   "NASDAQ:DNTH": [
    "R2G"
+  ],
+  "NASDAQ:CDNA": [
+   "高値抜け"
+  ],
+  "NASDAQ:CDW": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NYSE:RAL": [
+   "高値抜け"
+  ],
+  "NASDAQ:VRSK": [
+   "R2G"
   ]
  },
  "summary_sent": true
