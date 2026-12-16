@@ -1,51 +1,29 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-16",
  "sent": {
-  "NASDAQ:ERAS": [
+  "NYSE:ANF": [
    "R2G"
   ],
-  "NASDAQ:CDNA": [
+  "NYSE:ANET": [
    "高値抜け"
   ],
   "NYSE:HNGE": [
    "高値抜け"
   ],
   "NASDAQ:LFST": [
-   "高値抜け"
+   "R2G"
   ],
-  "NYSE:KNTK": [
-   "R2G",
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NYSE:TRGP": [
-   "R2G",
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NASDAQ:TLN": [
-   "高値抜け"
-  ],
-  "NYSE:ALSN": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:RGLD": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:CVLT": [
-   "21EMA奪還"
+  "NYSE:THC": [
+   "R2G"
   ],
   "NASDAQ:GH": [
    "高値抜け"
   ],
-  "NYSE:RAL": [
+  "NASDAQ:PTGX": [
+   "R2G"
+  ],
+  "NASDAQ:EQIX": [
    "R2G",
-   "21EMA奪還"
-  ],
-  "NYSE:GKOS": [
-   "高値抜け"
-  ],
-  "NASDAQ:MDLN": [
    "高値抜け"
   ]
  },
