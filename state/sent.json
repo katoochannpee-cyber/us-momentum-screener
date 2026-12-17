@@ -194,6 +194,10 @@
   ],
   "NASDAQ:OLLI": [
    "高値抜け"
+  ],
+  "NASDAQ:GTLB": [
+   "高値抜け",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
