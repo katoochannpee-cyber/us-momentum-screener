@@ -188,6 +188,12 @@
   ],
   "NYSE:OC": [
    "R2G"
+  ],
+  "NASDAQ:CHKP": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:OLLI": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
