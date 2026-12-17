@@ -154,6 +154,22 @@
   ],
   "NASDAQ:VRSK": [
    "21EMA奪還"
+  ],
+  "NYSE:ANF": [
+   "R2G"
+  ],
+  "NASDAQ:SYRE": [
+   "高値抜け"
+  ],
+  "NASDAQ:SMMT": [
+   "高値抜け"
+  ],
+  "NASDAQ:TIGO": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:EQIX": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
