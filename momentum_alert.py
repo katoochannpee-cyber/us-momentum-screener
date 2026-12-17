@@ -43,6 +43,8 @@ STATE_PATH = ROOT / "state" / "sent.json"
 LOG_PATH = ROOT / "signal_log.csv"
 WATCHLIST_PATH = ROOT / "watchlist.txt"
 THEME_PATH = ROOT / "themes.txt"
+BANDS_PATH = ROOT / "state" / "bands.json"
+YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=6mo&interval=1d"
 ET = ZoneInfo("America/New_York")
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -202,6 +204,65 @@ def earnings_days(r: dict, today: dt.date) -> int | None:
     if d < today:
         return None
     return sum(1 for i in range((d - today).days) if (today + dt.timedelta(days=i)).weekday() < 5)
+
+
+# ---------------- 21EMA帯（参考表示） ----------------
+def ema(vals: list[float], n: int = 21) -> float | None:
+    vals = [v for v in vals if v is not None]
+    if len(vals) < n:
+        return None
+    e = sum(vals[:n]) / n
+    k = 2 / (n + 1)
+    for v in vals[n:]:
+        e += k * (v - e)
+    return e
+
+
+def bands_from_bars(ts: list[int], highs: list, lows: list, today: dt.date) -> dict | None:
+    """前日までの日足で、高値の21EMA（Highバンド）と安値の21EMA（Lowバンド）を計算。"""
+    hs, ls = [], []
+    for t, h, l in zip(ts, highs, lows):
+        if dt.datetime.fromtimestamp(t, ET).date() >= today:
+            continue
+        hs.append(h); ls.append(l)
+    hi, lo = ema(hs), ema(ls)
+    return {"hi": round(hi, 4), "lo": round(lo, 4)} if hi and lo else None
+
+
+def fetch_bands(tickers: list[str], today: dt.date) -> dict:
+    """作者の21EMA構造（High/Lowバンド）を参考値として取得。1日1回だけ取り、state/bands.json に保存。
+    取れなかった銘柄は表示しないだけで、判定には使わない。"""
+    try:
+        cache = json.loads(BANDS_PATH.read_text())
+    except Exception:  # noqa: BLE001
+        cache = {}
+    if cache.get("date") != today.isoformat():
+        cache = {"date": today.isoformat(), "b": {}}
+    got = cache["b"]
+    for t in tickers:
+        if t in got:
+            continue
+        try:
+            r = requests.get(YF_URL.format(t=t.replace(".", "-")), headers=HEADERS, timeout=15)
+            r.raise_for_status()
+            res = r.json()["chart"]["result"][0]
+            q = res["indicators"]["quote"][0]
+            got[t] = bands_from_bars(res["timestamp"], q["high"], q["low"], today)
+        except Exception as e:  # noqa: BLE001
+            print(f"帯の取得失敗 {t}: {e}", file=sys.stderr)
+            got[t] = None
+        time.sleep(0.2)
+    try:
+        BANDS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        BANDS_PATH.write_text(json.dumps(cache, ensure_ascii=False))
+    except Exception:  # noqa: BLE001
+        pass
+    return got
+
+
+def band_text(c: dict) -> str | None:
+    b = c.get("band")
+    return f"{b['hi']:.2f} / {b['lo']:.2f}" if b else None
 
 
 # ---------------- 計算 ----------------
@@ -371,6 +432,7 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
             {"name": "リスク", "value": f"{risk / px * 100:.1f}%", "inline": True},
             {"name": "RS", "value": str(c["rs"] or "—"), "inline": True},
             {"name": "21EMA（前日）", "value": f"{r['EMA21[1]']:.2f}", "inline": True},
+            {"name": "参考：High / Lowバンド", "value": band_text(c) or "—", "inline": True},
             {"name": "21EMA距離／傾き", "value": f"{z['dist']:+.2f}ATR／{(z['slope'] or 0):+.2f}", "inline": True},
             {"name": "買いレンジ", "value": f"{z['lo']:.2f}〜{z['hi']:.2f}", "inline": True},
         ],
@@ -382,7 +444,8 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
     for c in cands[:25]:
         r, z = c["r"], c["z"]
         mark = "★" if c["deck"] else ("◆" if c.get("theme") else "・")
-        lines.append(f"{mark}**{r['name']}** RS{c['rs'] or '—'}  R2G {r['close[1]']:.2f} / 高値 {r['high[1]']:.2f} / 21EMA {r['EMA21[1]']:.2f} / 損切り {z['lo']:.2f}")
+        lines.append(f"{mark}**{r['name']}** RS{c['rs'] or '—'}  R2G {r['close[1]']:.2f} / 高値 {r['high[1]']:.2f} / 21EMA {r['EMA21[1]']:.2f} / 損切り {z['lo']:.2f}"
+                     + (f" / 帯H/L {band_text(c)}" if band_text(c) else ""))
     more = f"\n…ほか {len(cands) - 25} 銘柄" if len(cands) > 25 else ""
     jst = now_et.astimezone(JST)
     return {"embeds": [{
@@ -416,6 +479,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             line = line.split("#")[0]
             deck.update(t.strip().upper() for t in line.replace(",", " ").split() if t.strip())
 
+    rows_live = rows is None
     if rows is None:
         rows = fetch_universe()
         market = market if market is not None else fetch_market()
@@ -425,6 +489,14 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
     print(f"買いゾーン {len(cands)} 銘柄（オンデック {sum(c['deck'] for c in cands)}）")
 
     today = now_et.date().isoformat()
+    bands = {}
+    if rows_live:
+        try:
+            bands = fetch_bands([c["r"]["name"] for c in cands], now_et.date())
+        except Exception as e:  # noqa: BLE001
+            print(f"帯の取得をスキップ: {e}", file=sys.stderr)
+    for c in cands:
+        c["band"] = bands.get(c["r"]["name"])
     st = load_state(today)
     payloads, hits, logs = [], [], []
     if not st["summary_sent"] or mode == "TEST":

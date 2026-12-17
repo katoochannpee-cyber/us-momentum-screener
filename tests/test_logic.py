@@ -80,6 +80,16 @@ def test_market_and_earnings_skip():
         assert "QQQ終値" in got["NASDAQ:CDW"] and "QQQ終値" in got["NYSE:ACN"]
 
 
+def test_bands():
+    import datetime as d
+    base = d.datetime(2026, 11, 1, 16, 0, tzinfo=m.ET)
+    ts = [int((base + d.timedelta(days=i)).timestamp()) for i in range(40)]
+    hi = [100 + i for i in range(40)]; lo = [90 + i for i in range(40)]
+    b = m.bands_from_bars(ts, hi, lo, (base + d.timedelta(days=39)).date())   # 当日分は除外
+    assert b and b["hi"] - b["lo"] == 10 and b["hi"] < 139
+    assert m.band_text({"band": b}).count("/") == 1 and m.band_text({}) is None
+
+
 def test_market_window():
     f = lambda *a: m.market_window(dt.datetime(*a, tzinfo=m.ET))[0]
     assert f(2026, 12, 3, 10, 0) and f(2026, 12, 3, 16, 4)
