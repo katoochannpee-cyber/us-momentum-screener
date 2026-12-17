@@ -170,6 +170,12 @@
   ],
   "NASDAQ:EQIX": [
    "高値抜け"
+  ],
+  "NASDAQ:BAND": [
+   "高値抜け"
+  ],
+  "NASDAQ:DLTR": [
+   "R2G"
   ]
  },
  "summary_sent": true
