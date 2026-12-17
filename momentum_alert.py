@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parent
 STATE_PATH = ROOT / "state" / "sent.json"
 LOG_PATH = ROOT / "signal_log.csv"
 WATCHLIST_PATH = ROOT / "watchlist.txt"
+THEME_PATH = ROOT / "themes.txt"
 ET = ZoneInfo("America/New_York")
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -271,7 +272,8 @@ def detect(r: dict, z: dict) -> list[str]:
     return sig
 
 
-def build_candidates(rows: list[dict], deck: set[str]) -> list[dict]:
+def build_candidates(rows: list[dict], deck: set[str], theme: set[str] | None = None) -> list[dict]:
+    theme = theme or set()
     rs = rs_scores(rows)
     out = []
     for r in rows:
@@ -279,14 +281,15 @@ def build_candidates(rows: list[dict], deck: set[str]) -> list[dict]:
             continue
         tk = r["name"]
         is_deck = tk in deck
+        is_theme = tk in theme and not is_deck
         z = zone_info(r)
         if not z or not z["in_zone"] or not z["flat_ok"]:
             continue
         ok, why = passes_screen(r, rs.get(r["symbol"]))
-        if not ok and not is_deck:
+        if not ok and not is_deck and not is_theme:
             continue
-        out.append({"r": r, "z": z, "rs": rs.get(r["symbol"]), "deck": is_deck, "screen": why})
-    out.sort(key=lambda x: (not x["deck"], -(x["rs"] or 0)))
+        out.append({"r": r, "z": z, "rs": rs.get(r["symbol"]), "deck": is_deck, "theme": is_theme, "screen": why})
+    out.sort(key=lambda x: (not x["deck"], not x["theme"], -(x["rs"] or 0)))
     return out
 
 
@@ -353,7 +356,7 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
     stop = z["lo"]
     risk = px - stop
     tgt = px + 2 * risk
-    deck = "（オンデック）" if c["deck"] else ""
+    deck = "（オンデック）" if c["deck"] else ("（テーマ）" if c.get("theme") else "")
     return {
         "title": (f"⛔ {r['name']} 合図あり・見送り：{'・'.join(sigs)}{deck}" if skip
                   else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}"),
@@ -378,7 +381,7 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
     lines = []
     for c in cands[:25]:
         r, z = c["r"], c["z"]
-        mark = "★" if c["deck"] else "・"
+        mark = "★" if c["deck"] else ("◆" if c.get("theme") else "・")
         lines.append(f"{mark}**{r['name']}** RS{c['rs'] or '—'}  R2G {r['close[1]']:.2f} / 高値 {r['high[1]']:.2f} / 21EMA {r['EMA21[1]']:.2f} / 損切り {z['lo']:.2f}")
     more = f"\n…ほか {len(cands) - 25} 銘柄" if len(cands) > 25 else ""
     jst = now_et.astimezone(JST)
@@ -386,7 +389,7 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
         "title": f"📋 今日の監視：買いゾーン {len(cands)} 銘柄（{jst:%m/%d %H:%M} JST）",
         "description": ("\n".join(lines) + more) if lines else "買いゾーンの銘柄はありません",
         "color": 0x3B82F6,
-        "footer": {"text": "★＝オンデック。R2G＝前日終値を下で寄って回復、高値＝前日高値の上抜け、21EMA奪還＝21EMAの下で寄って上抜けで通知します"},
+        "footer": {"text": "★＝オンデック、◆＝テーマ枠。R2G＝前日終値を下で寄って回復、高値＝前日高値の上抜け、21EMA奪還＝21EMAの下で寄って上抜けで通知します"},
     }]}
 
 
@@ -399,6 +402,14 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if not ok:
             print(f"実行しません：{why}")
             return []
+    def read_list(path):
+        out = set()
+        if path.exists():
+            for line in path.read_text().splitlines():
+                line = line.split("#")[0]
+                out.update(t.strip().upper() for t in line.replace(",", " ").split() if t.strip())
+        return out
+    theme = read_list(THEME_PATH)
     deck = set()
     if WATCHLIST_PATH.exists():
         for line in WATCHLIST_PATH.read_text().splitlines():
@@ -410,7 +421,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         market = market if market is not None else fetch_market()
     mkt_block = market_block(market)
     print(f"母集団 {len(rows)} 銘柄" + (f" ／ 地合い：{mkt_block}" if mkt_block else ""))
-    cands = build_candidates(rows, deck)
+    cands = build_candidates(rows, deck, theme)
     print(f"買いゾーン {len(cands)} 銘柄（オンデック {sum(c['deck'] for c in cands)}）")
 
     today = now_et.date().isoformat()
@@ -450,7 +461,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "price": round(r["close"], 4), "close_1": r["close[1]"], "high_1": r["high[1]"], "open": r["open"],
             "stop": round(z["lo"], 4), "target": round(r["close"] + 2 * (r["close"] - z["lo"]), 4),
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
-            "deck": int(c["deck"]), "screen": c["screen"],
+            "deck": 2 if c.get("theme") else int(c["deck"]), "screen": c["screen"],
             "skip": " / ".join(skip),
         })
 
