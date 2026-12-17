@@ -127,6 +127,33 @@
   ],
   "NASDAQ:VSEC": [
    "高値抜け"
+  ],
+  "NYSE:BIP": [
+   "高値抜け"
+  ],
+  "NASDAQ:SAIL": [
+   "高値抜け"
+  ],
+  "NYSE:THC": [
+   "R2G"
+  ],
+  "NASDAQ:PRAX": [
+   "21EMA奪還"
+  ],
+  "NYSE:CACI": [
+   "R2G"
+  ],
+  "NASDAQ:BMRN": [
+   "高値抜け"
+  ],
+  "NYSE:SARO": [
+   "R2G"
+  ],
+  "NYSE:HCA": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:VRSK": [
+   "21EMA奪還"
   ]
  },
  "summary_sent": true
