@@ -179,6 +179,12 @@
   ],
   "NASDAQ:XMTR": [
    "高値抜け"
+  ],
+  "NASDAQ:KYMR": [
+   "高値抜け"
+  ],
+  "NYSE:CSL": [
+   "R2G"
   ]
  },
  "summary_sent": true
