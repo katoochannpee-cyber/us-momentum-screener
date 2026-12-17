@@ -176,6 +176,9 @@
   ],
   "NASDAQ:DLTR": [
    "R2G"
+  ],
+  "NASDAQ:XMTR": [
+   "高値抜け"
   ]
  },
  "summary_sent": true
