@@ -528,6 +528,13 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
         if rows_live:
             try:
+                import internals
+                line = internals.text(internals.compute(now_et.date()))
+                sp["content"] = (sp.get("content", "") + "\n" + line).strip()
+                print(line)
+            except Exception as e:  # noqa: BLE001
+                print(f"地合いスコアをスキップ: {e}", file=sys.stderr)
+            try:
                 import evaluate as ev
                 res = ev.evaluate(now_et.date())
                 sp["embeds"].append({"title": "📊 答え合わせ（決着済み・2R目標／損切り・最大10営業日）",
