@@ -139,6 +139,27 @@
   ],
   "NYSE:ACM": [
    "R2G"
+  ],
+  "NASDAQ:TXN": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:DLTR": [
+   "高値抜け"
+  ],
+  "NYSE:AMG": [
+   "R2G"
+  ],
+  "NYSE:IQV": [
+   "R2G"
+  ],
+  "NYSE:APG": [
+   "高値抜け"
+  ],
+  "NYSE:SUNB": [
+   "R2G",
+   "高値抜け",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
