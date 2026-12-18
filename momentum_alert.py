@@ -522,7 +522,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         c["band"] = bands.get(c["r"]["name"])
     st = load_state(today)
     payloads, hits, logs = [], [], []
-    if not st["summary_sent"] or mode == "TEST":
+    if not st["summary_sent"] or mode in ("TEST", "DRY"):
         sp = summary_payload(cands, now_et)
         if mkt_block:
             sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
