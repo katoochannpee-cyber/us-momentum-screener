@@ -127,6 +127,18 @@
   ],
   "NASDAQ:VRSK": [
    "高値抜け"
+  ],
+  "NASDAQ:CVLT": [
+   "高値抜け"
+  ],
+  "NYSE:SPHR": [
+   "R2G"
+  ],
+  "NASDAQ:BRKR": [
+   "高値抜け"
+  ],
+  "NYSE:ACM": [
+   "R2G"
   ]
  },
  "summary_sent": true,
