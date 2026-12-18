@@ -160,6 +160,13 @@
    "R2G",
    "高値抜け",
    "21EMA奪還"
+  ],
+  "NASDAQ:CHYM": [
+   "高値抜け"
+  ],
+  "NASDAQ:RGLD": [
+   "R2G",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
