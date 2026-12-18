@@ -1,0 +1,138 @@
+"""本命（👑）と合図の答え合わせ。
+
+signal_log.csv の各合図について、合図の価格・損切り・目標（2R）から、その後の日足で結果を判定する。
+  win   : 損切りより先に 目標（2R）に到達      → +2R
+  loss  : 目標より先に 損切り に到達（同じ日なら保守的に損切り扱い） → −1R
+  open  : 10営業日たっても決着なし → 10日目の終値でのR
+合図当日は場中の順番が分からないため、当日は「終値が損切り以下なら loss」だけを見る。
+結果は results.csv に保存し、決着済みの行は再計算しない。
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parent
+LOG_PATH = ROOT / "signal_log.csv"
+RESULT_PATH = ROOT / "results.csv"
+YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=3mo&interval=1d"
+HEADERS = {"User-Agent": "Mozilla/5.0"}
+MAX_DAYS = 10
+FIELDS = ["date_et", "time_et", "symbol", "signal", "honmei", "score", "deck", "rs", "skip",
+          "price", "stop", "target", "outcome", "r", "days", "ret5", "ret10", "evaluated"]
+
+
+def judge(price: float, stop: float, target: float, bars: list[tuple[dt.date, float, float, float]],
+          sig_date: dt.date) -> dict | None:
+    """bars = [(日付, 高値, 安値, 終値)]（古い順）。合図日以降の日足で判定。"""
+    risk = price - stop
+    if risk <= 0:
+        return None
+    after = [b for b in bars if b[0] >= sig_date]
+    if not after or after[0][0] != sig_date:
+        return None
+    d0 = after[0]
+    out = {"outcome": "open", "r": "", "days": "", "ret5": "", "ret10": ""}
+    closes = [b[3] for b in after]
+    if len(closes) > 5:
+        out["ret5"] = round((closes[5] / price - 1) * 100, 2)
+    if len(closes) > 10:
+        out["ret10"] = round((closes[10] / price - 1) * 100, 2)
+    if d0[3] <= stop:
+        out.update(outcome="loss", r=-1.0, days=0)
+        return out
+    for i, (d, h, l, c) in enumerate(after[1:MAX_DAYS + 1], start=1):
+        if l <= stop:
+            out.update(outcome="loss", r=-1.0, days=i)
+            return out
+        if h >= target:
+            out.update(outcome="win", r=2.0, days=i)
+            return out
+    if len(after) > MAX_DAYS:
+        out.update(outcome="open", r=round((after[MAX_DAYS][3] - price) / risk, 2), days=MAX_DAYS)
+        return out
+    out.update(outcome="pending", r=round((after[-1][3] - price) / risk, 2), days=len(after) - 1)
+    return out
+
+
+def fetch_bars(ticker: str) -> list[tuple[dt.date, float, float, float]]:
+    r = requests.get(YF_URL.format(t=ticker.replace(".", "-")), headers=HEADERS, timeout=15)
+    r.raise_for_status()
+    res = r.json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    ET = dt.timezone(dt.timedelta(hours=-5))
+    bars = []
+    for t, h, l, c in zip(res["timestamp"], q["high"], q["low"], q["close"]):
+        if None in (h, l, c):
+            continue
+        bars.append((dt.datetime.fromtimestamp(t, ET).date(), h, l, c))
+    return bars
+
+
+def evaluate(today: dt.date) -> list[dict]:
+    if not LOG_PATH.exists():
+        return []
+    sigs = list(csv.DictReader(LOG_PATH.open(newline="")))
+    old = {}
+    if RESULT_PATH.exists():
+        for row in csv.DictReader(RESULT_PATH.open(newline="")):
+            old[(row["date_et"], row["time_et"], row["symbol"])] = row
+    cache: dict[str, list] = {}
+    out = []
+    for s in sigs:
+        key = (s["date_et"], s["time_et"], s["symbol"])
+        prev = old.get(key)
+        if prev and prev.get("outcome") in ("win", "loss", "open"):
+            out.append(prev)
+            continue
+        sig_date = dt.date.fromisoformat(s["date_et"])
+        row = {k: s.get(k, "") for k in FIELDS}
+        row.update(outcome="pending", r="", days="", ret5="", ret10="", evaluated=today.isoformat())
+        if sig_date < today:
+            tk = s["symbol"].split(":")[-1]
+            try:
+                if tk not in cache:
+                    cache[tk] = fetch_bars(tk)
+                    time.sleep(0.2)
+                j = judge(float(s["price"]), float(s["stop"]), float(s["target"]),
+                          [b for b in cache[tk] if b[0] < today], sig_date)
+                if j:
+                    row.update(j)
+            except Exception as e:  # noqa: BLE001
+                print(f"答え合わせ失敗 {tk}: {e}", file=sys.stderr)
+        out.append(row)
+    with RESULT_PATH.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(out)
+    return out
+
+
+def stats(rows: list[dict], honmei_only: bool, green_only: bool = True) -> dict:
+    sel = [r for r in rows if r.get("outcome") in ("win", "loss", "open")
+           and (not honmei_only or r.get("honmei") == "1")
+           and (not green_only or not r.get("skip"))]
+    if not sel:
+        return {"n": 0}
+    rs = [float(r["r"]) for r in sel if r.get("r") not in ("", None)]
+    wins = sum(r["outcome"] == "win" for r in sel)
+    return {"n": len(sel), "win": wins, "rate": round(wins / len(sel) * 100), "avg_r": round(sum(rs) / len(rs), 2) if rs else 0}
+
+
+def summary_text(rows: list[dict]) -> str:
+    h, g, a = stats(rows, True), stats(rows, False), stats(rows, False, green_only=False)
+    def fmt(name, s):
+        if not s["n"]:
+            return f"{name}：決着データなし"
+        return f"{name}：{s['n']}件　勝ち {s['win']}（{s['rate']}%）　平均 {s['avg_r']:+.2f}R"
+    return "\n".join([fmt("👑 本命", h), fmt("🟢 緑の合図すべて", g), fmt("（参考）見送り含む全合図", a)])
+
+
+if __name__ == "__main__":
+    rs = evaluate(dt.date.today())
+    print(summary_text(rs))

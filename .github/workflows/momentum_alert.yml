@@ -63,7 +63,7 @@ jobs:
       - name: 送信済みの記録をコミット
         if: steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'LIVE'
         run: |
-          git add state/sent.json state/bands.json signal_log.csv 2>/dev/null || true
+          git add state/sent.json state/bands.json signal_log.csv results.csv 2>/dev/null || true
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -90,6 +90,21 @@ def test_bands():
     assert m.band_text({"band": b}).count("/") == 1 and m.band_text({}) is None
 
 
+def test_honmei_and_judge():
+    import evaluate as ev
+    D = dt.date
+    bars = [(D(2026,12,1),105,99,104),(D(2026,12,2),108,103,107),(D(2026,12,3),113,106,112)]
+    assert ev.judge(104, 100, 112, bars, D(2026,12,1))["outcome"] == "win"          # 3日目に2R到達
+    assert ev.judge(104, 100, 112, [(D(2026,12,1),105,99,99.5)], D(2026,12,1))["outcome"] == "loss"  # 当日終値で割れ
+    bars2 = [(D(2026,12,1),105,101,104),(D(2026,12,2),113,99,110)]
+    assert ev.judge(104, 100, 112, bars2, D(2026,12,1))["outcome"] == "loss"        # 同日なら損切り優先
+    with tempfile.TemporaryDirectory() as tmp:
+        setup(tmp)
+        logs = m.run("LIVE", rows=ROWS, now_et=dt.datetime(2026, 12, 3, 10, 0, tzinfo=m.ET), market=None)
+        assert all("score" in l for l in logs)
+        assert sum(l["honmei"] for l in logs) <= m.CFG["honmei_max"]
+
+
 def test_market_window():
     f = lambda *a: m.market_window(dt.datetime(*a, tzinfo=m.ET))[0]
     assert f(2026, 12, 3, 10, 0) and f(2026, 12, 3, 16, 4)

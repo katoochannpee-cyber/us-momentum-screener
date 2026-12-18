@@ -59,6 +59,8 @@ CFG = {
     "zone_lo": -0.5,       # 買いゾーン下限（21EMAからATR倍）
     "zone_hi": 1.0,        # 買いゾーン上限
     "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
+    "honmei_max": 3,       # 本命は1日あたり最大この件数
+    "honmei_min": 4.0,     # 本命にする最低点
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
     "univ_px_min": 1.0,    # RS母集団：株価下限
     "univ_vol_min": 50_000,   # RS母集団：30日平均出来高下限
@@ -260,6 +262,24 @@ def fetch_bands(tickers: list[str], today: dt.date) -> dict:
     return got
 
 
+def honmei_score(c: dict, sigs: list[str]) -> float:
+    """本命の点数（初期版。結果を見ながら育てる）。"""
+    r, z = c["r"], c["z"]
+    sc = 0.0
+    sc += 3 if c.get("deck") else (2 if c.get("theme") else 0)            # 作者のリスト・テーマ
+    sc += max(0, ((c.get("rs") or 0) - 80) / 5)                          # RS 80→0点, 99→3.8点
+    sc += 2 if ("R2G" in sigs or "21EMA奪還" in sigs) else 0              # 押し目からの切り返し
+    sc += 1 if "高値抜け" in sigs else 0
+    sc += 1 if (z.get("slope") or 0) > 0 else 0                           # 21EMAが上向き
+    b = c.get("band")
+    if b and r["close"] > b["hi"]:
+        sc += 1                                                          # Highバンドの上
+    px = r["close"]
+    risk_pct = (px - z["lo"]) / px * 100 if px else 99
+    sc -= max(0, (risk_pct - 4) / 2)                                     # リスク%が大きいほど減点
+    return round(sc, 2)
+
+
 def band_text(c: dict) -> str | None:
     b = c.get("band")
     return f"{b['hi']:.2f} / {b['lo']:.2f}" if b else None
@@ -361,7 +381,8 @@ def load_state(today: str) -> dict:
     except Exception:  # noqa: BLE001
         st = {}
     if st.get("date") != today:
-        st = {"date": today, "sent": {}, "summary_sent": False}
+        st = {"date": today, "sent": {}, "summary_sent": False, "honmei": []}
+    st.setdefault("honmei", [])
     return st
 
 
@@ -420,9 +441,10 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
     deck = "（オンデック）" if c["deck"] else ("（テーマ）" if c.get("theme") else "")
     return {
         "title": (f"⛔ {r['name']} 合図あり・見送り：{'・'.join(sigs)}{deck}" if skip
-                  else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}"),
+                  else (f"👑 {r['name']} 本命：{'・'.join(sigs)}{deck}" if c.get("honmei")
+                        else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}")),
         "url": tv_url(r["symbol"]),
-        "color": 0x9CA3AF if skip else 0x22C55E,
+        "color": 0x9CA3AF if skip else (0xF59E0B if c.get("honmei") else 0x22C55E),
         "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else []) + [
             {"name": "現在値", "value": f"{px:.2f}", "inline": True},
             {"name": "R2Gライン（前日終値）", "value": f"{c1:.2f}", "inline": True},
@@ -431,6 +453,7 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
             {"name": "目標（2R）", "value": f"{tgt:.2f}", "inline": True},
             {"name": "リスク", "value": f"{risk / px * 100:.1f}%", "inline": True},
             {"name": "RS", "value": str(c["rs"] or "—"), "inline": True},
+            {"name": "本命スコア", "value": f"{c.get('score', 0):.1f}", "inline": True},
             {"name": "21EMA（前日）", "value": f"{r['EMA21[1]']:.2f}", "inline": True},
             {"name": "参考：High / Lowバンド", "value": band_text(c) or "—", "inline": True},
             {"name": "21EMA距離／傾き", "value": f"{z['dist']:+.2f}ATR／{(z['slope'] or 0):+.2f}", "inline": True},
@@ -503,6 +526,14 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         sp = summary_payload(cands, now_et)
         if mkt_block:
             sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
+        if rows_live:
+            try:
+                import evaluate as ev
+                res = ev.evaluate(now_et.date())
+                sp["embeds"].append({"title": "📊 答え合わせ（決着済み・2R目標／損切り・最大10営業日）",
+                                     "description": ev.summary_text(res), "color": 0xF59E0B})
+            except Exception as e:  # noqa: BLE001
+                print(f"答え合わせをスキップ: {e}", file=sys.stderr)
         payloads.append(sp)
         st["summary_sent"] = True
 
@@ -525,6 +556,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if ed is not None and ed <= CFG["earn_days"]:
             skip.append(f"決算まで{ed}営業日（{CFG['earn_days']}日以内）")
         c["skip"] = skip
+        c["score"] = honmei_score(c, new)
         st["sent"].setdefault(sym, []).extend(new)
         hits.append((c, new))
         r, z = c["r"], c["z"]
@@ -535,13 +567,28 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
             "deck": 2 if c.get("theme") else int(c["deck"]), "screen": c["screen"],
             "skip": " / ".join(skip),
+            "score": c["score"], "honmei": 0,
         })
+
+    # 👑 本命：緑の合図の中から点数の高い順に（1日最大 honmei_max 件）
+    room = CFG["honmei_max"] - len(st["honmei"])
+    greens = sorted([(c, s) for c, s in hits if not c["skip"] and c["score"] >= CFG["honmei_min"]],
+                    key=lambda x: -x[0]["score"])
+    for c, _ in greens[:max(0, room)]:
+        c["honmei"] = True
+        st["honmei"].append(c["r"]["symbol"])
+        for lg in logs:
+            if lg["symbol"] == c["r"]["symbol"]:
+                lg["honmei"] = 1
+    hits.sort(key=lambda x: (not x[0].get("honmei"), bool(x[0]["skip"]), -x[0]["score"]))
 
     for i in range(0, len(hits), CFG["max_embeds"]):
         chunk = hits[i:i + CFG["max_embeds"]]
         p = {"embeds": [signal_embed(c, s) for c, s in chunk]}
         if i == 0:
-            p["content"] = f"⏰ {now_et.astimezone(JST):%H:%M} JST（ET {now_et:%H:%M}）の合図 {len(hits)} 件"
+            hm = [c["r"]["name"] for c, _ in hits if c.get("honmei")]
+            p["content"] = (f"⏰ {now_et.astimezone(JST):%H:%M} JST（ET {now_et:%H:%M}）の合図 {len(hits)} 件"
+                            + (f"　👑 本命：{'・'.join(hm)}" if hm else ""))
         payloads.append(p)
 
     post_discord(payloads, mode)
