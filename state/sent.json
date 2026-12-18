@@ -181,6 +181,14 @@
   ],
   "NASDAQ:CHKP": [
    "高値抜け"
+  ],
+  "NASDAQ:LFUS": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:CR": [
+   "R2G",
+   "高値抜け"
   ]
  },
  "summary_sent": true,
