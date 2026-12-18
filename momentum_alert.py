@@ -529,7 +529,11 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if rows_live:
             try:
                 import internals
-                line = internals.text(internals.compute(now_et.date()))
+                asof = os.getenv("INTERNALS_ASOF")   # 確認用：この日付の前日までで計算
+                res_i = internals.compute(dt.date.fromisoformat(asof) if asof else now_et.date())
+                line = internals.text(res_i)
+                for x in res_i["items"]:
+                    print("内部指標", x["name"], round(x["close"], 4), x["dev"], x["state"])
                 sp["content"] = (sp.get("content", "") + "\n" + line).strip()
                 print(line)
             except Exception as e:  # noqa: BLE001

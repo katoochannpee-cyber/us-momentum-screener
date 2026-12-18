@@ -57,6 +57,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         env:
           MODE: ${{ steps.gate.outputs.mode }}
+          INTERNALS_ASOF: ${{ vars.INTERNALS_ASOF }}
           DISCORD_US_WEBHOOK_URL: ${{ secrets.DISCORD_US_WEBHOOK_URL }}
         run: python momentum_alert.py
 
