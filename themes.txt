@@ -5,3 +5,5 @@
 SILC, ADTN, RMBS, RSKD, QMCO, OSPN
 # AIエージェント／音声AI関連（12/17）
 CBRS, MITK, BAND
+# 量子コンピュータ・量子暗号（12/19）
+RGTI, IONQ
