@@ -124,6 +124,9 @@
   ],
   "NYSE:RCL": [
    "R2G"
+  ],
+  "NYSE:HUM": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
