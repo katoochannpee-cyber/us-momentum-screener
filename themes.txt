@@ -7,3 +7,5 @@ SILC, ADTN, RMBS, RSKD, QMCO, OSPN
 CBRS, MITK, BAND
 # 量子コンピュータ・量子暗号（12/19）
 RGTI, IONQ, QNT
+# 作者の週間レポートで強さが際立つ半導体（12/21）
+LSCC, AVGO

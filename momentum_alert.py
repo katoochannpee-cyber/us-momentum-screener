@@ -61,6 +61,7 @@ CFG = {
     "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
     "honmei_max": 3,       # 本命は1日あたり最大この件数
     "honmei_min": 4.0,     # 本命にする最低点
+    "gap_pct": 1.0,        # QQQがこの%以上ギャップアップした日は注意の印
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
     "univ_px_min": 1.0,    # RS母集団：株価下限
     "univ_vol_min": 50_000,   # RS母集団：30日平均出来高下限
@@ -166,7 +167,7 @@ def fetch_universe() -> list[dict]:
     return rows
 
 
-MKT_COLS = ["close", "close[1]", "EMA21", "EMA21[1]", "SMA10|1W"]
+MKT_COLS = ["close", "close[1]", "open", "EMA21", "EMA21[1]", "SMA10|1W"]
 
 
 def fetch_market() -> dict | None:
@@ -194,6 +195,19 @@ def market_block(q: dict | None) -> str | None:
         return f"QQQ終値 {c1:.2f} < 21EMA {e1:.2f} かつ < 10週MA {w:.2f}"
     if None not in (px, e) and px < e and px < w:
         return f"QQQ場中 {px:.2f} < 21EMA {e:.2f} かつ < 10週MA {w:.2f}"
+    return None
+
+
+def gap_note(q: dict | None) -> str | None:
+    """作者の注意：QQQ が前日終値より1%以上高く寄り付いた日は失速しやすい（見送りではなく注意）。"""
+    if not q:
+        return None
+    o, c1 = num(q.get("open")), num(q.get("close[1]"))
+    if None in (o, c1) or c1 <= 0:
+        return None
+    g = (o / c1 - 1) * 100
+    if g >= CFG["gap_pct"]:
+        return f"QQQギャップアップ +{g:.1f}%（失速注意・押し目の安値切り上げ待ち）"
     return None
 
 
@@ -445,7 +459,8 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
                         else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}")),
         "url": tv_url(r["symbol"]),
         "color": 0x9CA3AF if skip else (0xF59E0B if c.get("honmei") else 0x22C55E),
-        "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else []) + [
+        "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else [])
+                  + ([{"name": "⚠️ 注意", "value": c["gap"], "inline": False}] if c.get("gap") else []) + [
             {"name": "現在値", "value": f"{px:.2f}", "inline": True},
             {"name": "R2Gライン（前日終値）", "value": f"{c1:.2f}", "inline": True},
             {"name": "前日高値", "value": f"{h1:.2f}", "inline": True},
@@ -507,6 +522,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         rows = fetch_universe()
         market = market if market is not None else fetch_market()
     mkt_block = market_block(market)
+    gap = gap_note(market)
     print(f"母集団 {len(rows)} 銘柄" + (f" ／ 地合い：{mkt_block}" if mkt_block else ""))
     cands = build_candidates(rows, deck, theme)
     print(f"買いゾーン {len(cands)} 銘柄（オンデック {sum(c['deck'] for c in cands)}）")
@@ -526,6 +542,8 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         sp = summary_payload(cands, now_et)
         if mkt_block:
             sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
+        if gap:
+            sp["content"] = (sp.get("content", "") + f"\n⚠️ **{gap}**").strip()
         if rows_live:
             try:
                 import internals
@@ -567,6 +585,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if ed is not None and ed <= CFG["earn_days"]:
             skip.append(f"決算まで{ed}営業日（{CFG['earn_days']}日以内）")
         c["skip"] = skip
+        c["gap"] = gap
         c["score"] = honmei_score(c, new)
         st["sent"].setdefault(sym, []).extend(new)
         hits.append((c, new))
@@ -577,7 +596,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "stop": round(z["lo"], 4), "target": round(r["close"] + 2 * (r["close"] - z["lo"]), 4),
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
             "deck": 2 if c.get("theme") else int(c["deck"]), "screen": c["screen"],
-            "skip": " / ".join(skip),
+            "skip": " / ".join(skip), "gap": 1 if gap else 0,
             "score": c["score"], "honmei": 0,
         })
 
