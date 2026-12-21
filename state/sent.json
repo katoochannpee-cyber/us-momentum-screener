@@ -127,6 +127,12 @@
   ],
   "NYSE:HUM": [
    "高値抜け"
+  ],
+  "NASDAQ:BAND": [
+   "高値抜け"
+  ],
+  "NYSE:TRGP": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
