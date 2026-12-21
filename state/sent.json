@@ -99,6 +99,28 @@
   ],
   "NYSE:BAX": [
    "21EMA奪還"
+  ],
+  "NASDAQ:BTSG": [
+   "高値抜け"
+  ],
+  "NYSE:EAT": [
+   "高値抜け"
+  ],
+  "NYSE:URI": [
+   "高値抜け"
+  ],
+  "NYSE:SNOW": [
+   "高値抜け"
+  ],
+  "NYSE:SUNB": [
+   "R2G"
+  ],
+  "NASDAQ:BMRN": [
+   "R2G"
+  ],
+  "NYSE:IR": [
+   "高値抜け",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
