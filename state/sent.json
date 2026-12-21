@@ -84,6 +84,21 @@
   ],
   "NASDAQ:RGLD": [
    "21EMA奪還"
+  ],
+  "NASDAQ:ABNB": [
+   "R2G"
+  ],
+  "NASDAQ:SYRE": [
+   "R2G"
+  ],
+  "NYSE:PCOR": [
+   "高値抜け"
+  ],
+  "NASDAQ:PTGX": [
+   "R2G"
+  ],
+  "NYSE:BAX": [
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
