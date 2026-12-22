@@ -84,6 +84,9 @@
   ],
   "NYSE:RVTY": [
    "R2G"
+  ],
+  "NASDAQ:CMCSA": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
