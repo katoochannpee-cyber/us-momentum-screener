@@ -39,6 +39,42 @@
    "R2G",
    "高値抜け",
    "21EMA奪還"
+  ],
+  "NASDAQ:BAND": [
+   "R2G"
+  ],
+  "NASDAQ:MRNA": [
+   "高値抜け"
+  ],
+  "NASDAQ:SYRE": [
+   "R2G"
+  ],
+  "NASDAQ:TGTX": [
+   "R2G",
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:DNTH": [
+   "R2G"
+  ],
+  "NASDAQ:KYMR": [
+   "R2G"
+  ],
+  "NYSE:PCOR": [
+   "R2G"
+  ],
+  "NYSE:BAX": [
+   "高値抜け"
+  ],
+  "NYSE:IOT": [
+   "R2G"
+  ],
+  "NASDAQ:NXST": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:NBIX": [
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
