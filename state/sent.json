@@ -89,6 +89,10 @@
   "NASDAQ:NXPI": [
    "R2G",
    "高値抜け"
+  ],
+  "NYSE:FLS": [
+   "R2G",
+   "高値抜け"
   ]
  },
  "summary_sent": true,
