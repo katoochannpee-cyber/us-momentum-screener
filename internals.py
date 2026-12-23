@@ -68,10 +68,28 @@ def compute(today: dt.date | None = None) -> dict:
     return {"score": sum(x["pts"] for x in data), "items": data}
 
 
+LINE_NAME = {"ema21": "21EMA", "w10": "10週線", "sma200": "200日線"}
+SGN = {name: sgn for name, _, _, sgn in SPEC}
+
+
+def flips(res: dict, n: int = 3) -> list[str]:
+    """作者の「次に反転しそうな条件」：線との距離が近い順に n 件。"""
+    cand = []
+    for x in res["items"]:
+        sgn = SGN[x["name"]]
+        for k, v in x["dev"].items():
+            good = v > 0
+            up = (sgn < 0) == good          # 価格がどちらに動くと切り替わるか
+            cand.append((abs(v), f"{x['name']} {LINE_NAME[k]}：あと{abs(v):.2f}%"
+                                 f"{'上が' if up else '下が'}れば{'不利' if good else '有利'}へ"))
+    return [t for _, t in sorted(cand)[:n]]
+
+
 def text(res: dict) -> str:
     icon = {"リスクオン": "🟢", "強弱混在": "🔵", "リスクオフ": "🔴"}
     parts = [f"{icon[x['state']]}{x['name']}{x['pts']}" for x in res["items"]]
-    return f"🌡 地合いスコア **{res['score']}/12**　" + "　".join(parts)
+    head = f"🌡 地合いスコア **{res['score']}/12**　" + "　".join(parts)
+    return head + "\n🔄 次に反転しそうな条件：" + "／".join(flips(res))
 
 
 if __name__ == "__main__":
