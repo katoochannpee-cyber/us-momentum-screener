@@ -93,6 +93,9 @@
   "NYSE:FLS": [
    "R2G",
    "高値抜け"
+  ],
+  "NYSE:SPOT": [
+   "R2G"
   ]
  },
  "summary_sent": true,
