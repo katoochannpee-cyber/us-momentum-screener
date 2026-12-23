@@ -82,6 +82,13 @@
   ],
   "NYSE:JLL": [
    "高値抜け"
+  ],
+  "NASDAQ:MPWR": [
+   "R2G"
+  ],
+  "NASDAQ:NXPI": [
+   "R2G",
+   "高値抜け"
   ]
  },
  "summary_sent": true,
