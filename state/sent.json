@@ -99,6 +99,12 @@
   ],
   "NASDAQ:SYRE": [
    "R2G"
+  ],
+  "NASDAQ:QLYS": [
+   "高値抜け"
+  ],
+  "NASDAQ:RGEN": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
