@@ -117,6 +117,12 @@
   ],
   "NASDAQ:NAVN": [
    "高値抜け"
+  ],
+  "NASDAQ:MRNA": [
+   "R2G"
+  ],
+  "NYSE:FLR": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
