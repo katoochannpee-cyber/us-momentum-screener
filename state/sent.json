@@ -105,6 +105,18 @@
   ],
   "NASDAQ:RGEN": [
    "高値抜け"
+  ],
+  "NASDAQ:TXN": [
+   "R2G"
+  ],
+  "NASDAQ:ERAS": [
+   "高値抜け"
+  ],
+  "NASDAQ:TXG": [
+   "R2G"
+  ],
+  "NASDAQ:NAVN": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
