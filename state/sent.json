@@ -137,6 +137,24 @@
   "NYSE:TOST": [
    "R2G",
    "高値抜け"
+  ],
+  "NASDAQ:PCTY": [
+   "21EMA奪還"
+  ],
+  "NYSE:TREX": [
+   "R2G"
+  ],
+  "NYSE:EAT": [
+   "高値抜け"
+  ],
+  "NYSE:MOH": [
+   "高値抜け"
+  ],
+  "NYSE:FLS": [
+   "高値抜け"
+  ],
+  "NASDAQ:NBIX": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
