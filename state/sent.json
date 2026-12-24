@@ -165,6 +165,15 @@
   ],
   "NYSE:CNH": [
    "高値抜け"
+  ],
+  "NASDAQ:RGTI": [
+   "21EMA奪還"
+  ],
+  "NASDAQ:NAVN": [
+   "高値抜け"
+  ],
+  "NASDAQ:SMMT": [
+   "R2G"
   ]
  },
  "summary_sent": true,
