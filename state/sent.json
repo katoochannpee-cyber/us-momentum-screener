@@ -155,6 +155,16 @@
   ],
   "NASDAQ:NBIX": [
    "高値抜け"
+  ],
+  "NYSE:RVTY": [
+   "高値抜け"
+  ],
+  "NYSE:SEI": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:CNH": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
