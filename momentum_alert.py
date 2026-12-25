@@ -455,12 +455,14 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
     deck = "（オンデック）" if c["deck"] else ("（テーマ）" if c.get("theme") else "")
     return {
         "title": (f"⛔ {r['name']} 合図あり・見送り：{'・'.join(sigs)}{deck}" if skip
+                  else f"⚠️ {r['name']} 底打ちの兆し：{'・'.join(sigs)}{deck}" if c.get("turn")
                   else (f"👑 {r['name']} 本命：{'・'.join(sigs)}{deck}" if c.get("honmei")
                         else f"🟢 {r['name']} 買いの合図：{'・'.join(sigs)}{deck}")),
         "url": tv_url(r["symbol"]),
-        "color": 0x9CA3AF if skip else (0xF59E0B if c.get("honmei") else 0x22C55E),
+        "color": 0x9CA3AF if skip else 0xEAB308 if c.get("turn") else (0xF59E0B if c.get("honmei") else 0x22C55E),
         "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else [])
-                  + ([{"name": "⚠️ 注意", "value": c["gap"], "inline": False}] if c.get("gap") else []) + [
+                  + ([{"name": "⚠️ 注意", "value": c["gap"], "inline": False}] if c.get("gap") else [])
+                  + ([{"name": "⚠️ 地合いフィルター中", "value": c["turn"], "inline": False}] if c.get("turn") else []) + [
             {"name": "現在値", "value": f"{px:.2f}", "inline": True},
             {"name": "R2Gライン（前日終値）", "value": f"{c1:.2f}", "inline": True},
             {"name": "前日高値", "value": f"{h1:.2f}", "inline": True},
@@ -523,6 +525,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         market = market if market is not None else fetch_market()
     mkt_block = market_block(market)
     gap = gap_note(market)
+    turn = None   # QQQフィルター中でも、地合いスコアが前日より上がった日は「底打ちの兆し」
     print(f"母集団 {len(rows)} 銘柄" + (f" ／ 地合い：{mkt_block}" if mkt_block else ""))
     cands = build_candidates(rows, deck, theme)
     print(f"買いゾーン {len(cands)} 銘柄（オンデック {sum(c['deck'] for c in cands)}）")
@@ -537,11 +540,26 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
     for c in cands:
         c["band"] = bands.get(c["r"]["name"])
     st = load_state(today)
+    if mkt_block and rows_live:
+        if "int_hist" not in st:
+            try:
+                import internals
+                st["int_hist"] = internals.history(now_et.date(), 3)
+            except Exception as e:  # noqa: BLE001
+                print(f"地合いスコア履歴をスキップ: {e}", file=sys.stderr)
+                st["int_hist"] = []
+        h = st.get("int_hist") or []
+        if len(h) >= 2 and h[-1] > h[-2]:
+            turn = f"地合いスコア {h[-2]}→{h[-1]}/12 に上昇（底打ちの兆し）"
+    print("地合いスコア推移:", st.get("int_hist"), "／", turn or "—")
     payloads, hits, logs = [], [], []
     if not st["summary_sent"] or mode in ("TEST", "DRY"):
         sp = summary_payload(cands, now_et)
         if mkt_block:
             sp["content"] = f"⛔ **地合いフィルター：新規買い見送り**（{mkt_block}）"
+            if turn:
+                sp["content"] = (f"⚠️ **地合いフィルター中・底打ちの兆し**（{mkt_block}）\n"
+                                 f"{turn} → 本命スコア{CFG['honmei_min']}以上の合図だけ⚠️で通知（👑なし）")
         if gap:
             sp["content"] = (sp.get("content", "") + f"\n⚠️ **{gap}**").strip()
         if rows_live:
@@ -580,7 +598,10 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         new = sigs
         skip = []
         if mkt_block:
-            skip.append(mkt_block)
+            if turn and honmei_score(c, new) >= CFG["honmei_min"]:
+                c["turn"] = turn          # 見送りにせず⚠️で通知
+            else:
+                skip.append(mkt_block)
         ed = earnings_days(c["r"], now_et.date())
         if ed is not None and ed <= CFG["earn_days"]:
             skip.append(f"決算まで{ed}営業日（{CFG['earn_days']}日以内）")
@@ -596,13 +617,13 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "stop": round(z["lo"], 4), "target": round(r["close"] + 2 * (r["close"] - z["lo"]), 4),
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
             "deck": 2 if c.get("theme") else int(c["deck"]), "screen": c["screen"],
-            "skip": " / ".join(skip), "gap": 1 if gap else 0,
+            "skip": " / ".join(skip), "gap": 1 if gap else 0, "turn": 1 if c.get("turn") else 0,
             "score": c["score"], "honmei": 0,
         })
 
     # 👑 本命：緑の合図の中から点数の高い順に（1日最大 honmei_max 件）
     room = CFG["honmei_max"] - len(st["honmei"])
-    greens = sorted([(c, s) for c, s in hits if not c["skip"] and c["score"] >= CFG["honmei_min"]],
+    greens = sorted([(c, s) for c, s in hits if not c["skip"] and not c.get("turn") and c["score"] >= CFG["honmei_min"]],
                     key=lambda x: -x[0]["score"])
     for c, _ in greens[:max(0, room)]:
         c["honmei"] = True

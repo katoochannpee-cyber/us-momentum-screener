@@ -46,8 +46,15 @@ def lines(series: list[tuple[dt.date, float]]) -> dict:
     return {"close": vals[-1], "ema21": e, "w10": sum(wk) / len(wk), "sma200": sum(vals[-200:]) / min(200, len(vals))}
 
 
-def compute(today: dt.date | None = None) -> dict:
-    data, cache = [], {}
+def history(today: dt.date, n: int = 3) -> list[int]:
+    """直近 n 本の確定足それぞれの地合いスコア（古い順）。"""
+    cache = {t: closes(t) for _, a, b, _ in SPEC for t in (a, b) if t}
+    days = sorted(d for d in cache["IWF"] if d < today)[-n:]
+    return [compute(d + dt.timedelta(days=1), cache)["score"] for d in days]
+
+
+def compute(today: dt.date | None = None, cache: dict | None = None) -> dict:
+    data, cache = [], (cache if cache is not None else {})
     for name, a, b, sgn in SPEC:
         for t in (a, b):
             if t and t not in cache:
