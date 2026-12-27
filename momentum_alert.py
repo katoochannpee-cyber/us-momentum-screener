@@ -44,7 +44,7 @@ LOG_PATH = ROOT / "signal_log.csv"
 WATCHLIST_PATH = ROOT / "watchlist.txt"
 THEME_PATH = ROOT / "themes.txt"
 BANDS_PATH = ROOT / "state" / "bands.json"
-YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=6mo&interval=1d"
+YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=1y&interval=1d"
 ET = ZoneInfo("America/New_York")
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -61,6 +61,7 @@ CFG = {
     "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
     "honmei_max": 3,       # 本命は1日あたり最大この件数
     "honmei_min": 4.0,     # 本命にする最低点
+    "rvol_min": 1.5,       # 同時刻比の出来高がこの倍率以上で加点
     "gap_pct": 1.0,        # QQQがこの%以上ギャップアップした日は注意の印
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
     "univ_px_min": 1.0,    # RS母集団：株価下限
@@ -72,7 +73,7 @@ COLS = [
     "name", "close", "open", "high", "low", "close[1]", "high[1]", "low[1]",
     "EMA21[1]", "EMA21[2]", "ATR[1]", "EMA50", "EMA200",
     "Perf.3M", "Perf.6M", "Perf.Y", "SMA10|1W", "average_volume_30d_calc",
-    "exchange", "type", "is_primary",
+    "exchange", "type", "is_primary", "relative_volume_intraday|5",
 ]
 
 # NYSE 休場日（2026〜2027）
@@ -234,15 +235,28 @@ def ema(vals: list[float], n: int = 21) -> float | None:
     return e
 
 
-def bands_from_bars(ts: list[int], highs: list, lows: list, today: dt.date) -> dict | None:
-    """前日までの日足で、高値の21EMA（Highバンド）と安値の21EMA（Lowバンド）を計算。"""
-    hs, ls = [], []
-    for t, h, l in zip(ts, highs, lows):
-        if dt.datetime.fromtimestamp(t, ET).date() >= today:
+def bands_from_bars(ts: list[int], highs: list, lows: list, today: dt.date,
+                    closes: list | None = None) -> dict | None:
+    """前日までの日足で、高値の21EMA（Highバンド）と安値の21EMA（Lowバンド）を計算。
+    終値があれば、ステージ分析の30週線（週末終値の30本平均）と、その1週間前の値も出す。"""
+    hs, ls, wk = [], [], {}
+    closes = closes or [None] * len(ts)
+    for t, h, l, c in zip(ts, highs, lows, closes):
+        d = dt.datetime.fromtimestamp(t, ET).date()
+        if d >= today or h is None or l is None:
             continue
         hs.append(h); ls.append(l)
+        if c is not None:
+            wk[d.isocalendar()[:2]] = c                     # 各週の最後の終値
     hi, lo = ema(hs), ema(ls)
-    return {"hi": round(hi, 4), "lo": round(lo, 4)} if hi and lo else None
+    if not (hi and lo):
+        return None
+    out = {"hi": round(hi, 4), "lo": round(lo, 4)}
+    w = list(wk.values())
+    if len(w) >= 31:
+        out["w30"] = round(sum(w[-30:]) / 30, 4)
+        out["w30_prev"] = round(sum(w[-31:-1]) / 30, 4)
+    return out
 
 
 def fetch_bands(tickers: list[str], today: dt.date) -> dict:
@@ -263,7 +277,7 @@ def fetch_bands(tickers: list[str], today: dt.date) -> dict:
             r.raise_for_status()
             res = r.json()["chart"]["result"][0]
             q = res["indicators"]["quote"][0]
-            got[t] = bands_from_bars(res["timestamp"], q["high"], q["low"], today)
+            got[t] = bands_from_bars(res["timestamp"], q["high"], q["low"], today, q.get("close"))
         except Exception as e:  # noqa: BLE001
             print(f"帯の取得失敗 {t}: {e}", file=sys.stderr)
             got[t] = None
@@ -288,10 +302,35 @@ def honmei_score(c: dict, sigs: list[str]) -> float:
     b = c.get("band")
     if b and r["close"] > b["hi"]:
         sc += 1                                                          # Highバンドの上
+    st = stage(c)
+    sc += 1 if st == 2 else (-1 if st == 4 else 0)                       # ステージ2で加点、30週線が下向きなら減点
+    rv = num(r.get("relative_volume_intraday|5"))
+    sc += 1 if rv is not None and rv >= CFG["rvol_min"] else 0           # 出来高の急増（同時刻比）
     px = r["close"]
     risk_pct = (px - z["lo"]) / px * 100 if px else 99
     sc -= max(0, (risk_pct - 4) / 2)                                     # リスク%が大きいほど減点
     return round(sc, 2)
+
+
+def stage(c: dict) -> int | None:
+    """ステージ分析（簡易）：30週線が上向きで株価がその上＝2、30週線が下向き＝4、それ以外＝1/3（None）。"""
+    b = c.get("band") or {}
+    w, wp = b.get("w30"), b.get("w30_prev")
+    if not (w and wp):
+        return None
+    if w > wp and c["r"]["close"] > w:
+        return 2
+    if w < wp:
+        return 4
+    return None
+
+
+def stage_text(c: dict) -> str:
+    st = stage(c)
+    w = (c.get("band") or {}).get("w30")
+    rv = num(c["r"].get("relative_volume_intraday|5"))
+    s1 = {2: "ステージ2", 4: "30週線↓"}.get(st, "—") + (f"（30週 {w:.2f}）" if w else "")
+    return s1 + (f"／出来高 {rv:.1f}倍" if rv is not None else "")
 
 
 def band_text(c: dict) -> str | None:
@@ -473,6 +512,7 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
             {"name": "本命スコア", "value": f"{c.get('score', 0):.1f}", "inline": True},
             {"name": "21EMA（前日）", "value": f"{r['EMA21[1]']:.2f}", "inline": True},
             {"name": "参考：High / Lowバンド", "value": band_text(c) or "—", "inline": True},
+            {"name": "ステージ／出来高", "value": stage_text(c), "inline": True},
             {"name": "21EMA距離／傾き", "value": f"{z['dist']:+.2f}ATR／{(z['slope'] or 0):+.2f}", "inline": True},
             {"name": "買いレンジ", "value": f"{z['lo']:.2f}〜{z['hi']:.2f}", "inline": True},
         ],
@@ -618,6 +658,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             "rs": c["rs"], "dist_atr": round(z["dist"], 3), "slope_atr": round(z["slope"] or 0, 3),
             "deck": 2 if c.get("theme") else int(c["deck"]), "screen": c["screen"],
             "skip": " / ".join(skip), "gap": 1 if gap else 0, "turn": 1 if c.get("turn") else 0,
+            "stage": stage(c) or "", "rvol": round(num(r.get("relative_volume_intraday|5")) or 0, 2),
             "score": c["score"], "honmei": 0,
         })
 
