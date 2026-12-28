@@ -59,6 +59,50 @@
   "NASDAQ:OLLI": [
    "R2G",
    "高値抜け"
+  ],
+  "NYSE:RSKD": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NASDAQ:SYRE": [
+   "R2G"
+  ],
+  "NYSE:BOX": [
+   "R2G"
+  ],
+  "NASDAQ:QLYS": [
+   "R2G"
+  ],
+  "NASDAQ:ROIV": [
+   "R2G"
+  ],
+  "NYSE:PCOR": [
+   "R2G",
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:DOCU": [
+   "21EMA奪還"
+  ],
+  "NYSE:IOT": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:SNOW": [
+   "R2G",
+   "高値抜け"
+  ],
+  "NYSE:WEX": [
+   "高値抜け"
+  ],
+  "NYSE:GPN": [
+   "R2G"
+  ],
+  "NASDAQ:NXPI": [
+   "R2G"
+  ],
+  "NYSE:SUNB": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
