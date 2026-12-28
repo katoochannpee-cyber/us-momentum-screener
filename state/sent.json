@@ -1,198 +1,70 @@
 {
- "date": "2026-12-24",
+ "date": "2026-12-28",
  "sent": {
-  "NASDAQ:FROG": [
-   "高値抜け"
-  ],
   "NYSE:PAYC": [
+   "R2G",
    "21EMA奪還"
   ],
-  "NYSE:U": [
-   "高値抜け"
-  ],
-  "NASDAQ:TXN": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:MPWR": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:DBX": [
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NYSE:RSKD": [
+  "NYSE:EPAM": [
    "R2G"
   ],
-  "NASDAQ:CDNA": [
-   "R2G"
-  ],
-  "NASDAQ:TENB": [
-   "高値抜け"
-  ],
-  "NASDAQ:SYRE": [
-   "高値抜け"
-  ],
-  "NASDAQ:LFST": [
-   "高値抜け"
-  ],
-  "NYSE:SN": [
-   "高値抜け"
-  ],
-  "NASDAQ:CRWD": [
-   "高値抜け"
-  ],
-  "NASDAQ:DNTH": [
+  "NASDAQ:KOD": [
    "R2G"
   ],
   "NASDAQ:NSIT": [
    "R2G"
   ],
-  "NASDAQ:QLYS": [
-   "高値抜け"
-  ],
-  "NASDAQ:ROIV": [
-   "高値抜け"
-  ],
-  "NASDAQ:RVMD": [
+  "NYSE:YOU": [
    "R2G",
    "高値抜け"
   ],
-  "NASDAQ:BTSG": [
-   "高値抜け"
-  ],
-  "NASDAQ:CHYM": [
-   "高値抜け"
-  ],
-  "NASDAQ:AMD": [
+  "NYSE:EAT": [
    "R2G"
   ],
-  "NASDAQ:FSLY": [
-   "高値抜け"
-  ],
-  "NYSE:HUM": [
+  "NASDAQ:LQDA": [
    "R2G"
-  ],
-  "NASDAQ:PTGX": [
-   "高値抜け"
-  ],
-  "NASDAQ:DLTR": [
-   "高値抜け"
-  ],
-  "NASDAQ:NXST": [
-   "高値抜け"
-  ],
-  "NYSE:URI": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:IOT": [
-   "高値抜け"
-  ],
-  "NASDAQ:MTCH": [
-   "高値抜け"
-  ],
-  "NYSE:SPOT": [
-   "21EMA奪還"
-  ],
-  "NYSE:VIK": [
-   "21EMA奪還"
-  ],
-  "NYSE:XPO": [
-   "高値抜け"
-  ],
-  "NYSE:HRB": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:COLD": [
-   "高値抜け"
-  ],
-  "NASDAQ:KRYS": [
-   "高値抜け"
-  ],
-  "NASDAQ:HQY": [
-   "高値抜け"
-  ],
-  "NYSE:ALSN": [
-   "高値抜け"
-  ],
-  "NYSE:GPN": [
-   "高値抜け"
-  ],
-  "NYSE:SUNB": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:WING": [
-   "高値抜け"
-  ],
-  "NASDAQ:RGLD": [
-   "高値抜け"
-  ],
-  "NASDAQ:UTHR": [
-   "21EMA奪還"
-  ],
-  "NYSE:TOST": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:PCTY": [
-   "21EMA奪還"
   ],
   "NYSE:TREX": [
    "R2G"
   ],
-  "NYSE:EAT": [
-   "高値抜け"
-  ],
-  "NYSE:MOH": [
-   "高値抜け"
-  ],
-  "NYSE:FLS": [
-   "高値抜け"
-  ],
-  "NASDAQ:NBIX": [
-   "高値抜け"
-  ],
-  "NYSE:RVTY": [
-   "高値抜け"
-  ],
-  "NYSE:SEI": [
+  "NYSE:VVV": [
    "R2G",
-   "高値抜け"
-  ],
-  "NYSE:CNH": [
-   "高値抜け"
-  ],
-  "NASDAQ:RGTI": [
    "21EMA奪還"
   ],
-  "NASDAQ:NAVN": [
-   "高値抜け"
+  "NYSE:CSL": [
+   "R2G",
+   "21EMA奪還"
   ],
-  "NASDAQ:SMMT": [
+  "NASDAQ:KRYS": [
    "R2G"
   ],
-  "NYSE:CRL": [
-   "高値抜け"
+  "NYSE:XPO": [
+   "R2G"
   ],
-  "NASDAQ:GEN": [
-   "高値抜け"
+  "NYSE:COLD": [
+   "R2G"
   ],
-  "NYSE:SNX": [
+  "NYSE:FLS": [
+   "R2G"
+  ],
+  "NYSE:ALSN": [
+   "R2G"
+  ],
+  "NYSE:SPHR": [
+   "R2G"
+  ],
+  "NYSE:CNH": [
+   "R2G"
+  ],
+  "NASDAQ:OLLI": [
    "R2G",
-   "高値抜け"
-  ],
-  "NYSE:INGM": [
    "高値抜け"
   ]
  },
  "summary_sent": true,
  "honmei": [
-  "NASDAQ:TXN",
-  "NYSE:RSKD",
-  "NYSE:PAYC"
+  "NYSE:EPAM",
+  "NYSE:PAYC",
+  "NASDAQ:NSIT"
  ]
 }
