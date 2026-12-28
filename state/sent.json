@@ -121,6 +121,9 @@
   ],
   "NASDAQ:TXN": [
    "R2G"
+  ],
+  "NYSE:BE": [
+   "R2G"
   ]
  },
  "summary_sent": true,
