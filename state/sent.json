@@ -109,6 +109,12 @@
   ],
   "NASDAQ:DUOL": [
    "R2G"
+  ],
+  "NASDAQ:KYMR": [
+   "R2G"
+  ],
+  "NASDAQ:DLTR": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
