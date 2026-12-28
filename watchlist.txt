@@ -3,3 +3,5 @@
 # 作者の 12/4 のプラン＋オンデック
 U, ABNB, FROG, RCL, ANET, ACN
 CROX, ANF, BBY, ZETA, TXN, VSAT, MPWR, DBX, EPAM, RBRK, PAYC
+# 作者の週間レポート（12/28）：セットアップが整いつつあるサイバーセキュリティ株
+TENB, OKTA, GEN, CRWD
