@@ -1,135 +1,79 @@
 {
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "sent": {
+  "NASDAQ:FROG": [
+   "高値抜け"
+  ],
   "NYSE:PAYC": [
+   "R2G"
+  ],
+  "NASDAQ:SILC": [
+   "高値抜け"
+  ],
+  "NASDAQ:BAND": [
+   "高値抜け"
+  ],
+  "NASDAQ:MITK": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:MRNA": [
+   "高値抜け",
+   "21EMA奪還"
+  ],
+  "NASDAQ:TXG": [
+   "高値抜け"
+  ],
+  "NASDAQ:SYRE": [
    "R2G",
    "21EMA奪還"
   ],
-  "NYSE:EPAM": [
+  "NASDAQ:NAVN": [
    "R2G"
   ],
-  "NASDAQ:KOD": [
+  "NYSE:SN": [
    "R2G"
   ],
-  "NASDAQ:NSIT": [
+  "NASDAQ:DNTH": [
    "R2G"
   ],
-  "NYSE:YOU": [
+  "NASDAQ:ROIV": [
+   "高値抜け"
+  ],
+  "NYSE:BE": [
    "R2G",
    "高値抜け"
   ],
-  "NYSE:EAT": [
+  "NASDAQ:FSLY": [
+   "高値抜け"
+  ],
+  "NASDAQ:GTLB": [
+   "高値抜け"
+  ],
+  "NYSE:HUM": [
+   "高値抜け"
+  ],
+  "NASDAQ:PTGX": [
    "R2G"
   ],
-  "NASDAQ:LQDA": [
-   "R2G"
-  ],
-  "NYSE:TREX": [
-   "R2G"
-  ],
-  "NYSE:VVV": [
+  "NYSE:SEI": [
    "R2G",
-   "21EMA奪還"
+   "高値抜け"
   ],
-  "NYSE:CSL": [
-   "R2G",
-   "21EMA奪還"
+  "NASDAQ:GH": [
+   "R2G"
   ],
   "NASDAQ:KRYS": [
    "R2G"
   ],
-  "NYSE:XPO": [
-   "R2G"
-  ],
-  "NYSE:COLD": [
-   "R2G"
-  ],
-  "NYSE:FLS": [
-   "R2G"
-  ],
-  "NYSE:ALSN": [
-   "R2G"
-  ],
-  "NYSE:SPHR": [
-   "R2G"
-  ],
-  "NYSE:CNH": [
-   "R2G"
-  ],
-  "NASDAQ:OLLI": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:RSKD": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:SYRE": [
-   "R2G"
-  ],
-  "NYSE:BOX": [
-   "R2G"
-  ],
-  "NASDAQ:QLYS": [
-   "R2G"
-  ],
-  "NASDAQ:ROIV": [
-   "R2G"
-  ],
-  "NYSE:PCOR": [
-   "R2G",
-   "高値抜け",
-   "21EMA奪還"
-  ],
-  "NASDAQ:DOCU": [
-   "21EMA奪還"
-  ],
-  "NYSE:IOT": [
-   "R2G",
-   "高値抜け"
-  ],
   "NYSE:SNOW": [
-   "R2G",
    "高値抜け"
-  ],
-  "NYSE:WEX": [
-   "高値抜け"
-  ],
-  "NYSE:GPN": [
-   "R2G"
-  ],
-  "NASDAQ:NXPI": [
-   "R2G"
-  ],
-  "NYSE:SUNB": [
-   "高値抜け"
-  ],
-  "NYSE:VIK": [
-   "R2G"
-  ],
-  "NASDAQ:DUOL": [
-   "R2G"
-  ],
-  "NASDAQ:KYMR": [
-   "R2G"
-  ],
-  "NASDAQ:DLTR": [
-   "高値抜け"
-  ],
-  "NYSE:SNX": [
-   "R2G"
-  ],
-  "NASDAQ:TXN": [
-   "R2G"
-  ],
-  "NYSE:BE": [
-   "R2G"
   ]
  },
  "summary_sent": true,
  "honmei": [
-  "NYSE:EPAM",
   "NYSE:PAYC",
-  "NASDAQ:NSIT"
+  "NYSE:SN",
+  "NASDAQ:FROG"
  ]
 }
