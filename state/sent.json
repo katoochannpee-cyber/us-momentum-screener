@@ -68,6 +68,12 @@
   ],
   "NYSE:SNOW": [
    "高値抜け"
+  ],
+  "NASDAQ:TIGO": [
+   "R2G"
+  ],
+  "NASDAQ:STLD": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
