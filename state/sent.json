@@ -77,6 +77,12 @@
   ],
   "NYSE:EAT": [
    "高値抜け"
+  ],
+  "NASDAQ:TGTX": [
+   "R2G"
+  ],
+  "NASDAQ:LQDA": [
+   "R2G"
   ]
  },
  "summary_sent": true,
