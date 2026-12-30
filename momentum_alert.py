@@ -65,6 +65,8 @@ CFG = {
     "bo_ext_max": 2.0,     # ベース上抜け：21EMAから何ATRまでなら追いかけにならないとみるか
     "bo_last_min": 65,
     "bo_max_fetch": 80,    # ベース上抜け：日足を取りに行く最大銘柄数（RSの高い順）     # ベース上抜け：引けの何分前から判定するか（終値に近い値で確認する）
+    "trim_x": 7.0,         # 50日ATR倍率がこの倍以上でトリミング目安（作者のNTSKの利確基準）
+    "trim_days": 10,       # トリミング目安：過去何日の本命を見るか
     "rvol_min": 1.5,       # 同時刻比の出来高がこの倍率以上で加点
     "gap_pct": 1.0,        # QQQがこの%以上ギャップアップした日は注意の印
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
@@ -575,6 +577,40 @@ def summary_payload(cands: list[dict], now_et: dt.datetime) -> dict:
     }]}
 
 
+def atr50_multiple(c: float, sma50: float, atr: float) -> float | None:
+    """50日ATR倍率 ＝（終値÷50日SMA − 1）÷（ATR÷終値）。作者は7倍超で一部利確。"""
+    if not (c and sma50 and atr) or c <= 0 or atr <= 0:
+        return None
+    return (c / sma50 - 1) / (atr / c)
+
+
+def trim_watch(rows: list[dict], deck: set[str], today: dt.date) -> list[str]:
+    """過去の本命と★監視リストのうち、前日終値で50日ATR倍率が基準を超えた銘柄。"""
+    syms = set()
+    if LOG_PATH.exists():
+        since = (today - dt.timedelta(days=CFG["trim_days"] * 7 // 5 + 2)).isoformat()
+        with LOG_PATH.open(newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("honmei") == "1" and r.get("date_et", "") >= since:
+                    syms.add(r["symbol"])
+    by_name = {r["name"]: r["symbol"] for r in rows}
+    syms |= {by_name[t] for t in deck if t in by_name}
+    if not syms:
+        return []
+    cols = ["close[1]", "SMA50[1]", "ATR[1]", "High.All", "name"]
+    body = {"symbols": {"tickers": sorted(syms), "query": {"types": []}}, "columns": cols}
+    r = requests.post(SCAN_URL, headers=HEADERS, data=json.dumps(body), timeout=30)
+    r.raise_for_status()
+    out = []
+    for d in r.json().get("data", []):
+        c, sma, atr, ath, name = d["d"]
+        x = atr50_multiple(num(c), num(sma), num(atr))
+        if x is not None and x >= CFG["trim_x"]:
+            near = num(ath) and c >= num(ath) * 0.98
+            out.append((x, f"**{name}** {x:.1f}倍" + ("（最高値圏・引っ張る余地あり）" if near else "")))
+    return [t for _, t in sorted(out, reverse=True)]
+
+
 # ---------------- メイン ----------------
 def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime | None = None,
         market: dict | None = None) -> list[dict]:
@@ -660,6 +696,15 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if gap:
             sp["content"] = (sp.get("content", "") + f"\n⚠️ **{gap}**").strip()
         if rows_live:
+            try:
+                tw = trim_watch(rows, deck, now_et.date())
+                sp["embeds"].append({"title": f"🔔 トリミング目安（50日ATR倍率 {CFG['trim_x']:.0f}倍以上）",
+                                     "description": "\n".join(tw) if tw else "該当なし",
+                                     "color": 0xA855F7,
+                                     "footer": {"text": "対象：過去の本命と★監視リスト。前日終値で計算。7倍超は一部利確の目安（売り切りの合図ではありません）"}})
+                print("トリミング目安:", tw)
+            except Exception as e:  # noqa: BLE001
+                print(f"トリミング目安をスキップ: {e}", file=sys.stderr)
             try:
                 import internals
                 asof = os.getenv("INTERNALS_ASOF")   # 確認用：この日付の前日までで計算
