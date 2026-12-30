@@ -61,6 +61,10 @@ CFG = {
     "earn_days": 7,        # 決算までこの営業日数以内なら見送り表示
     "honmei_max": 3,       # 本命は1日あたり最大この件数
     "honmei_min": 4.0,     # 本命にする最低点
+    "bo_days": 10,         # ベース上抜け：直近何日の高値を抵抗線とみるか
+    "bo_ext_max": 2.0,     # ベース上抜け：21EMAから何ATRまでなら追いかけにならないとみるか
+    "bo_last_min": 65,
+    "bo_max_fetch": 80,    # ベース上抜け：日足を取りに行く最大銘柄数（RSの高い順）     # ベース上抜け：引けの何分前から判定するか（終値に近い値で確認する）
     "rvol_min": 1.5,       # 同時刻比の出来高がこの倍率以上で加点
     "gap_pct": 1.0,        # QQQがこの%以上ギャップアップした日は注意の印
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
@@ -95,6 +99,12 @@ HEADERS = {
 
 
 # ---------------- 時間 ----------------
+def mins_to_close(now_et: dt.datetime) -> float:
+    close_h, close_m = EARLY_CLOSE.get(now_et.date().isoformat(), (16, 0))
+    end = now_et.replace(hour=close_h, minute=close_m, second=0, microsecond=0)
+    return (end - now_et).total_seconds() / 60
+
+
 def market_window(now_et: dt.datetime) -> tuple[bool, str]:
     """寄り30分後〜引け（＋5分）の間だけ True。"""
     d = now_et.date().isoformat()
@@ -252,6 +262,9 @@ def bands_from_bars(ts: list[int], highs: list, lows: list, today: dt.date,
     if not (hi and lo):
         return None
     out = {"hi": round(hi, 4), "lo": round(lo, 4)}
+    n = CFG["bo_days"]
+    if len(hs) >= n:
+        out["hh"] = round(max(hs[-n:]), 4)                  # 前日までの直近n日の高値（抵抗線）
     w = list(wk.values())
     if len(w) >= 31:
         out["w30"] = round(sum(w[-30:]) / 30, 4)
@@ -298,6 +311,7 @@ def honmei_score(c: dict, sigs: list[str]) -> float:
     sc += max(0, ((c.get("rs") or 0) - 80) / 5)                          # RS 80→0点, 99→3.8点
     sc += 2 if ("R2G" in sigs or "21EMA奪還" in sigs) else 0              # 押し目からの切り返し
     sc += 1 if "高値抜け" in sigs else 0
+    sc += 2 if "ベース上抜け" in sigs else 0                                # もみ合いの上値（直近10日高値）を引け前に上抜け
     sc += 1 if (z.get("slope") or 0) > 0 else 0                           # 21EMAが上向き
     b = c.get("band")
     if b and r["close"] > b["hi"]:
@@ -425,6 +439,31 @@ def build_candidates(rows: list[dict], deck: set[str], theme: set[str] | None = 
         out.append({"r": r, "z": z, "rs": rs.get(r["symbol"]), "deck": is_deck, "theme": is_theme, "screen": why})
     out.sort(key=lambda x: (not x["deck"], not x["theme"], -(x["rs"] or 0)))
     return out
+
+
+def breakout_pre(rows: list[dict], deck: set[str], theme: set[str], skip: set[str]) -> list[dict]:
+    """ベース上抜けの下調べ（日足を取る前の絞り込み）：
+    21EMAが上向き・前日終値が21EMAの上・今の値が前日高値を超え・21EMAから2ATR以内。"""
+    rs = rs_scores(rows)
+    out = []
+    for r in rows:
+        if r.get("type") == "fund" or r["symbol"] in skip:
+            continue
+        z = zone_info(r)
+        px, h1 = num(r.get("close")), num(r.get("high[1]"))
+        if not z or px is None or h1 is None or not z["flat_ok"] or (z["slope"] or 0) <= 0:
+            continue
+        e1, a1 = num(r.get("EMA21[1]")), z["atr"]
+        if not (num(r.get("close[1]")) > e1 and px > h1 and (px - e1) / a1 <= CFG["bo_ext_max"]):
+            continue
+        tk = r["name"]
+        ok, why = passes_screen(r, rs.get(r["symbol"]))
+        if not ok and tk not in deck and tk not in theme:
+            continue
+        out.append({"r": r, "z": z, "rs": rs.get(r["symbol"]), "deck": tk in deck,
+                    "theme": tk in theme and tk not in deck, "screen": why, "bo": True})
+    out.sort(key=lambda x: (not x["deck"], not x["theme"], -(x["rs"] or 0)))
+    return out[:CFG["bo_max_fetch"]]
 
 
 # ---------------- 状態・ログ ----------------
@@ -579,6 +618,24 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
             print(f"帯の取得をスキップ: {e}", file=sys.stderr)
     for c in cands:
         c["band"] = bands.get(c["r"]["name"])
+    # ベース上抜け：引け前だけ判定（作者の「終値で超えなければ意味がない」に合わせる）
+    if rows_live and mins_to_close(now_et) <= CFG["bo_last_min"]:
+        try:
+            pre = breakout_pre(rows, deck, theme, {c["r"]["symbol"] for c in cands})
+            bb = fetch_bands([c["r"]["name"] for c in pre], now_et.date()) if pre else {}
+            for c in pre:
+                c["band"] = bb.get(c["r"]["name"])
+                hh = (c["band"] or {}).get("hh")
+                if hh and c["r"]["close"] > hh >= num(c["r"].get("close[1]")):
+                    cands.append(c)
+            print(f"ベース上抜け候補 {sum(1 for c in cands if c.get('bo'))} 銘柄（下調べ {len(pre)}）")
+        except Exception as e:  # noqa: BLE001
+            print(f"ベース上抜けをスキップ: {e}", file=sys.stderr)
+    for c in cands:                                   # 買いゾーン内の銘柄も、引け前に抵抗線を上抜けたら印を付ける
+        hh = (c.get("band") or {}).get("hh")
+        if (not c.get("bo") and hh and mins_to_close(now_et) <= CFG["bo_last_min"]
+                and c["r"]["close"] > hh >= num(c["r"].get("close[1]"))):
+            c["bo_in"] = True
     st = load_state(today)
     if mkt_block and rows_live:
         if "int_hist" not in st:
@@ -625,7 +682,9 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         st["summary_sent"] = True
 
     for c in cands:
-        sigs = detect(c["r"], c["z"])
+        sigs = ["ベース上抜け"] if c.get("bo") else detect(c["r"], c["z"])
+        if c.get("bo_in") and "ベース上抜け" not in sigs:
+            sigs = sigs + ["ベース上抜け"]
         sym = c["r"]["symbol"]
         if not sigs:
             continue
@@ -633,7 +692,7 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
         if mode != "TEST" and st["sent"].get(sym):
             continue
         # 急騰で買いレンジを大きく抜けた銘柄は追いかけ買いになるので通知しない
-        if c["r"]["close"] > c["z"]["hi"] + CFG["chase_atr"] * c["z"]["atr"]:
+        if not c.get("bo") and c["r"]["close"] > c["z"]["hi"] + CFG["chase_atr"] * c["z"]["atr"]:
             continue
         new = sigs
         skip = []
