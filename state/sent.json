@@ -86,6 +86,12 @@
   ],
   "NYSE:SNOW": [
    "高値抜け"
+  ],
+  "NASDAQ:CRWD": [
+   "ベース上抜け"
+  ],
+  "NASDAQ:FROG": [
+   "ベース上抜け"
   ]
  },
  "summary_sent": true,
