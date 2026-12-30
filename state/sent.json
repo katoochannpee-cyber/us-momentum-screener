@@ -92,6 +92,9 @@
   ],
   "NASDAQ:FROG": [
    "ベース上抜け"
+  ],
+  "NYSE:CCL": [
+   "高値抜け"
   ]
  },
  "summary_sent": true,
