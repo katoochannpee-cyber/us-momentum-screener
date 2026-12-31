@@ -31,5 +31,10 @@
   "NYSE:EPAM",
   "NYSE:ACN",
   "NYSE:BOX"
+ ],
+ "int_hist": [
+  7,
+  6,
+  5
  ]
 }
