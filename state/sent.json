@@ -20,6 +20,10 @@
   ],
   "NYSE:SPHR": [
    "R2G"
+  ],
+  "NASDAQ:KRYS": [
+   "R2G",
+   "21EMA奪還"
   ]
  },
  "summary_sent": true,
