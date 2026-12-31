@@ -1,106 +1,31 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "sent": {
-  "NYSE:ZETA": [
-   "高値抜け"
-  ],
-  "NYSE:PAYC": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:ABNB": [
-   "高値抜け",
-   "21EMA奪還"
-  ],
   "NYSE:EPAM": [
-   "R2G",
-   "高値抜け"
+   "R2G"
   ],
   "NYSE:ACN": [
    "R2G",
    "高値抜け",
    "21EMA奪還"
   ],
-  "NASDAQ:BAND": [
-   "高値抜け"
-  ],
-  "NASDAQ:CDNA": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:MRNA": [
-   "高値抜け"
-  ],
-  "NASDAQ:SYRE": [
-   "R2G"
-  ],
-  "NYSE:SN": [
-   "R2G"
-  ],
-  "NASDAQ:NAVN": [
-   "高値抜け"
-  ],
   "NYSE:BOX": [
-   "高値抜け",
-   "21EMA奪還"
+   "R2G"
   ],
-  "NASDAQ:ROIV": [
-   "21EMA奪還"
-  ],
-  "NASDAQ:BTSG": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NYSE:PCOR": [
-   "高値抜け"
-  ],
-  "NASDAQ:PTGX": [
-   "高値抜け"
+  "NYSE:HUM": [
+   "R2G"
   ],
   "NASDAQ:DOCU": [
-   "高値抜け"
-  ],
-  "NYSE:IOT": [
-   "高値抜け"
-  ],
-  "NYSE:SNX": [
-   "高値抜け"
-  ],
-  "NASDAQ:DXCM": [
-   "R2G",
-   "高値抜け"
-  ],
-  "NASDAQ:DUOL": [
-   "高値抜け"
-  ],
-  "NASDAQ:GTLB": [
-   "高値抜け"
+   "R2G"
   ],
   "NYSE:SPHR": [
-   "高値抜け"
-  ],
-  "NYSE:RSKD": [
-   "高値抜け"
-  ],
-  "NASDAQ:MITK": [
-   "高値抜け"
-  ],
-  "NYSE:SNOW": [
-   "高値抜け"
-  ],
-  "NASDAQ:CRWD": [
-   "ベース上抜け"
-  ],
-  "NASDAQ:FROG": [
-   "ベース上抜け"
-  ],
-  "NYSE:CCL": [
-   "高値抜け"
+   "R2G"
   ]
  },
  "summary_sent": true,
  "honmei": [
-  "NYSE:PAYC",
   "NYSE:EPAM",
-  "NASDAQ:ABNB"
+  "NYSE:ACN",
+  "NYSE:BOX"
  ]
 }
