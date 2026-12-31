@@ -133,6 +133,37 @@ def summary_text(rows: list[dict]) -> str:
     return "\n".join([fmt("👑 本命", h), fmt("🟢 緑の合図すべて", g), fmt("（参考）見送り含む全合図", a)])
 
 
+def honmei_text(rows: list[dict], shares: int = 100) -> str:
+    """👑本命をルールどおり（損切り−1R／目標+2R／最長10営業日）に決済した場合の損益。100株あたり。
+    未決着は直近の終値で評価した含み損益。"""
+    hs = [r for r in rows if r.get("honmei") == "1"]
+    if not hs:
+        return "本命の記録はまだありません"
+    done_pl = open_pl = 0.0
+    lines, nw, nl, nt = [], 0, 0, 0
+    for r in hs:
+        try:
+            p, st = float(r["price"]), float(r["stop"])
+            rr = float(r["r"]) if r.get("r") not in ("", None) else None
+        except (KeyError, ValueError):
+            continue
+        risk = (p - st) * shares
+        pl = rr * risk if rr is not None else 0.0
+        oc = r.get("outcome")
+        if oc in ("win", "loss", "open"):
+            done_pl += pl
+            nw += oc == "win"; nl += oc == "loss"; nt += oc == "open"
+            mark = {"win": "✅目標", "loss": "❌損切り", "open": "⏱10日"}[oc]
+        else:
+            open_pl += pl
+            mark = "…保有中"
+        lines.append(f"{r['date_et'][5:]} {r['symbol'].split(':')[-1]} {mark} {pl:+,.0f}$")
+    head = (f"決着 {nw + nl + nt}件（目標 {nw}・損切り {nl}・10日経過 {nt}）：**{done_pl:+,.0f}$**　"
+            f"保有中 {len(hs) - nw - nl - nt}件の含み：{open_pl:+,.0f}$　合計：**{done_pl + open_pl:+,.0f}$**")
+    tail = lines[-12:]
+    return head + "\n" + "\n".join(tail) + (f"\n…ほか {len(lines) - 12} 件" if len(lines) > 12 else "")
+
+
 if __name__ == "__main__":
     rs = evaluate(dt.date.today())
     print(summary_text(rs))

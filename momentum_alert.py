@@ -721,6 +721,9 @@ def run(mode: str = "LIVE", rows: list[dict] | None = None, now_et: dt.datetime 
                 res = ev.evaluate(now_et.date())
                 sp["embeds"].append({"title": "📊 答え合わせ（決着済み・2R目標／損切り・最大10営業日）",
                                      "description": ev.summary_text(res), "color": 0xF59E0B})
+                sp["embeds"].append({"title": "👑 本命の損益（ルールどおり決済・100株あたり）",
+                                     "description": ev.honmei_text(res), "color": 0xF59E0B,
+                                     "footer": {"text": "損切りの線に触れたら−1R、2Rの目標で利確、最長10営業日。保有中は直近の終値で評価"}})
             except Exception as e:  # noqa: BLE001
                 print(f"答え合わせをスキップ: {e}", file=sys.stderr)
         payloads.append(sp)
