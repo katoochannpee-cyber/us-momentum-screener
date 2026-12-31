@@ -24,6 +24,12 @@
   "NASDAQ:KRYS": [
    "R2G",
    "21EMA奪還"
+  ],
+  "NYSE:ANF": [
+   "R2G"
+  ],
+  "NASDAQ:RELY": [
+   "R2G"
   ]
  },
  "summary_sent": true,
