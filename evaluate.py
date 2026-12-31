@@ -1,10 +1,11 @@
 """本命（👑）と合図の答え合わせ。
 
 signal_log.csv の各合図について、合図の価格・損切り・目標（2R）から、その後の日足で結果を判定する。
-  win   : 損切りより先に 目標（2R）に到達      → +2R
-  loss  : 目標より先に 損切り に到達（同じ日なら保守的に損切り扱い） → −1R
+  win   : 損切りより先に 目標（2R）に到達      → +2R（窓を開けて目標より上で始まった日は始値で利確）
+  loss  : 目標より先に 損切り に到達（同じ日なら保守的に損切り扱い） → −1R（窓を開けて損切りより下で始まった日は始値で決済）
   open  : 10営業日たっても決着なし → 10日目の終値でのR
-合図当日は場中の順番が分からないため、当日は「終値が損切り以下なら loss」だけを見る。
+合図当日は場中の順番が分からないため、当日は「終値が損切り以下なら loss（終値で決済）」だけを見る。
+r は実際の決済値（exit）から計算する：(exit − 合図の価格) ÷ (合図の価格 − 損切り)。
 結果は results.csv に保存し、決着済みの行は再計算しない。
 """
 from __future__ import annotations
@@ -24,7 +25,7 @@ YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=3mo&interv
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 MAX_DAYS = 10
 FIELDS = ["date_et", "time_et", "symbol", "signal", "honmei", "score", "deck", "rs", "skip",
-          "price", "stop", "target", "outcome", "r", "days", "ret5", "ret10", "evaluated"]
+          "price", "stop", "target", "outcome", "exit", "r", "days", "ret5", "ret10", "evaluated"]
 
 
 def judge(price: float, stop: float, target: float, bars: list[tuple[dt.date, float, float, float]],
@@ -37,26 +38,36 @@ def judge(price: float, stop: float, target: float, bars: list[tuple[dt.date, fl
     if not after or after[0][0] != sig_date:
         return None
     d0 = after[0]
-    out = {"outcome": "open", "r": "", "days": "", "ret5": "", "ret10": ""}
+    out = {"outcome": "open", "exit": "", "r": "", "days": "", "ret5": "", "ret10": ""}
     closes = [b[3] for b in after]
+    R = lambda x: round((x - price) / risk, 2)
     if len(closes) > 5:
         out["ret5"] = round((closes[5] / price - 1) * 100, 2)
     if len(closes) > 10:
         out["ret10"] = round((closes[10] / price - 1) * 100, 2)
-    if d0[3] <= stop:
-        out.update(outcome="loss", r=-1.0, days=0)
+    if d0[3] <= stop:                                           # 合図の日に終値で損切りを割った → 終値で決済
+        out.update(outcome="loss", exit=round(d0[3], 4), r=R(d0[3]), days=0)
         return out
-    for i, (d, h, l, c) in enumerate(after[1:MAX_DAYS + 1], start=1):
-        if l <= stop:
-            out.update(outcome="loss", r=-1.0, days=i)
+    for i, b in enumerate(after[1:MAX_DAYS + 1], start=1):
+        d, h, l, c = b[:4]
+        o = b[4] if len(b) > 4 and b[4] is not None else None
+        if o is not None and o <= stop:                         # 窓を開けて損切りより下で始まった → 始値で決済
+            out.update(outcome="loss", exit=round(o, 4), r=R(o), days=i)
+            return out
+        if o is not None and o >= target:                       # 窓を開けて目標より上で始まった → 始値で利確
+            out.update(outcome="win", exit=round(o, 4), r=R(o), days=i)
+            return out
+        if l <= stop:                                           # 同じ日に両方なら保守的に損切り
+            out.update(outcome="loss", exit=round(stop, 4), r=-1.0, days=i)
             return out
         if h >= target:
-            out.update(outcome="win", r=2.0, days=i)
+            out.update(outcome="win", exit=round(target, 4), r=2.0, days=i)
             return out
     if len(after) > MAX_DAYS:
-        out.update(outcome="open", r=round((after[MAX_DAYS][3] - price) / risk, 2), days=MAX_DAYS)
+        c10 = after[MAX_DAYS][3]
+        out.update(outcome="open", exit=round(c10, 4), r=R(c10), days=MAX_DAYS)
         return out
-    out.update(outcome="pending", r=round((after[-1][3] - price) / risk, 2), days=len(after) - 1)
+    out.update(outcome="pending", r=R(after[-1][3]), days=len(after) - 1)
     return out
 
 
@@ -67,10 +78,10 @@ def fetch_bars(ticker: str) -> list[tuple[dt.date, float, float, float]]:
     q = res["indicators"]["quote"][0]
     ET = dt.timezone(dt.timedelta(hours=-5))
     bars = []
-    for t, h, l, c in zip(res["timestamp"], q["high"], q["low"], q["close"]):
+    for t, h, l, c, o in zip(res["timestamp"], q["high"], q["low"], q["close"], q["open"]):
         if None in (h, l, c):
             continue
-        bars.append((dt.datetime.fromtimestamp(t, ET).date(), h, l, c))
+        bars.append((dt.datetime.fromtimestamp(t, ET).date(), h, l, c, o))
     return bars
 
 
@@ -87,7 +98,7 @@ def evaluate(today: dt.date) -> list[dict]:
     for s in sigs:
         key = (s["date_et"], s["time_et"], s["symbol"])
         prev = old.get(key)
-        if prev and prev.get("outcome") in ("win", "loss", "open"):
+        if prev and prev.get("outcome") in ("win", "loss", "open") and prev.get("exit"):   # 決済値のない古い行は計算し直す
             out.append(prev)
             continue
         sig_date = dt.date.fromisoformat(s["date_et"])

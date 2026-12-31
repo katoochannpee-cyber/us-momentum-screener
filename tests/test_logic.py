@@ -115,3 +115,19 @@ def test_market_window():
 
 if __name__ == "__main__":
     test_zone_and_signals(); test_market_window(); print("すべて合格")
+
+
+def test_judge_gaps():
+    import evaluate as ev
+    D = dt.date
+    # 窓を開けて損切り(100)より下で始まる → 始値97で決済（−1.75R）
+    bars = [(D(2026,12,1),105,103,104,103.5), (D(2026,12,2),99,95,96,97)]
+    j = ev.judge(104, 100, 112, bars, D(2026,12,1))
+    assert j["outcome"] == "loss" and j["exit"] == 97 and j["r"] == -1.75
+    # 窓を開けて目標(112)より上で始まる → 始値115で利確（+2.75R）
+    bars = [(D(2026,12,1),105,103,104,103.5), (D(2026,12,2),118,114,116,115)]
+    j = ev.judge(104, 100, 112, bars, D(2026,12,1))
+    assert j["outcome"] == "win" and j["exit"] == 115 and j["r"] == 2.75
+    # 合図の日に終値で割れたら終値で決済
+    j = ev.judge(104, 100, 112, [(D(2026,12,1),105,98,99,103)], D(2026,12,1))
+    assert j["outcome"] == "loss" and j["r"] == -1.25
