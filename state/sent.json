@@ -39,6 +39,12 @@
   ],
   "NASDAQ:WING": [
    "R2G"
+  ],
+  "NYSE:ZETA": [
+   "R2G"
+  ],
+  "NYSE:VLO": [
+   "ベース上抜け"
   ]
  },
  "summary_sent": true,
