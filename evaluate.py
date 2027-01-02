@@ -21,11 +21,11 @@ import requests
 ROOT = Path(__file__).resolve().parent
 LOG_PATH = ROOT / "signal_log.csv"
 RESULT_PATH = ROOT / "results.csv"
-YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=3mo&interval=1d"
+YF_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=1y&interval=1d"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 MAX_DAYS = 10
 FIELDS = ["date_et", "time_et", "symbol", "signal", "honmei", "score", "deck", "rs", "skip",
-          "price", "stop", "target", "outcome", "exit", "r", "days", "ret5", "ret10", "evaluated"]
+          "price", "stop", "target", "outcome", "exit", "r", "days", "a_outcome", "a_r", "a_days", "ret5", "ret10", "evaluated"]
 
 
 def judge(price: float, stop: float, target: float, bars: list[tuple[dt.date, float, float, float]],
@@ -71,6 +71,59 @@ def judge(price: float, stop: float, target: float, bars: list[tuple[dt.date, fl
     return out
 
 
+A_MAX_DAYS = 60
+
+
+def _ema(xs: list[float], n: int = 21) -> list[float | None]:
+    k, out, e = 2 / (n + 1), [], None
+    for i, x in enumerate(xs):
+        if i < n - 1:
+            out.append(None); continue
+        e = sum(xs[:n]) / n if e is None else e + k * (x - e)
+        out.append(e)
+    return out
+
+
+def judge_author(price: float, stop: float, bars: list, sig_date: dt.date) -> dict | None:
+    """作者型の出口：2Rで1/3を利確 → 残りは損切りを建値へ → Lowバンド（安値の21EMA）を終値で割ったら決済。最長60営業日。
+    窓開けは始値で決済。合図の日は終値が損切り以下なら全部を終値で決済。"""
+    risk = price - stop
+    if risk <= 0:
+        return None
+    idx = [i for i, b in enumerate(bars) if b[0] >= sig_date]
+    if not idx or bars[idx[0]][0] != sig_date:
+        return None
+    i0 = idx[0]
+    lowband = _ema([b[2] for b in bars])
+    R = lambda x: (x - price) / risk
+    d0 = bars[i0]
+    if d0[3] <= stop:
+        return {"a_outcome": "done", "a_r": round(R(d0[3]), 2), "a_days": 0}
+    target, left, got, cur_stop, partial = price + 2 * risk, 1.0, 0.0, stop, False
+    for k, b in enumerate(bars[i0 + 1:i0 + 1 + A_MAX_DAYS], start=1):
+        d, h, l, c = b[:4]
+        o = b[4] if len(b) > 4 and b[4] is not None else None
+        if o is not None and o <= cur_stop:                       # 窓を開けて損切り（建値）より下 → 始値で残りを決済
+            return {"a_outcome": "done", "a_r": round(got + left * R(o), 2), "a_days": k}
+        if not partial:
+            if l <= cur_stop:
+                return {"a_outcome": "done", "a_r": round(got + left * R(cur_stop), 2), "a_days": k}
+            hit = o if (o is not None and o >= target) else (target if h >= target else None)
+            if hit is not None:
+                got, left, partial, cur_stop = got + R(hit) / 3, 2 / 3, True, price   # 1/3利確、残りの損切りは建値へ
+                continue
+        else:
+            if l <= cur_stop:
+                return {"a_outcome": "done", "a_r": round(got + left * R(cur_stop), 2), "a_days": k}
+            lb = lowband[i0 + k]
+            if lb is not None and c < lb:                          # Lowバンドを終値で割った → 終値で残りを決済
+                return {"a_outcome": "done", "a_r": round(got + left * R(c), 2), "a_days": k}
+    held = bars[i0 + 1:i0 + 1 + A_MAX_DAYS]
+    last = held[-1][3] if held else d0[3]
+    state = "done" if len(held) >= A_MAX_DAYS else "pending"
+    return {"a_outcome": state, "a_r": round(got + left * R(last), 2), "a_days": len(held)}
+
+
 def fetch_bars(ticker: str) -> list[tuple[dt.date, float, float, float]]:
     r = requests.get(YF_URL.format(t=ticker.replace(".", "-")), headers=HEADERS, timeout=15)
     r.raise_for_status()
@@ -98,7 +151,8 @@ def evaluate(today: dt.date) -> list[dict]:
     for s in sigs:
         key = (s["date_et"], s["time_et"], s["symbol"])
         prev = old.get(key)
-        if prev and prev.get("outcome") in ("win", "loss", "open") and prev.get("exit"):   # 決済値のない古い行は計算し直す
+        if (prev and prev.get("outcome") in ("win", "loss", "open") and prev.get("exit")   # 決済値のない古い行は計算し直す
+                and prev.get("a_outcome") == "done"):
             out.append(prev)
             continue
         sig_date = dt.date.fromisoformat(s["date_et"])
@@ -114,6 +168,10 @@ def evaluate(today: dt.date) -> list[dict]:
                           [b for b in cache[tk] if b[0] < today], sig_date)
                 if j:
                     row.update(j)
+                ja = judge_author(float(s["price"]), float(s["stop"]),
+                                  [b for b in cache[tk] if b[0] < today], sig_date)
+                if ja:
+                    row.update(ja)
             except Exception as e:  # noqa: BLE001
                 print(f"答え合わせ失敗 {tk}: {e}", file=sys.stderr)
         out.append(row)
@@ -169,10 +227,20 @@ def honmei_text(rows: list[dict], shares: int = 100) -> str:
             open_pl += pl
             mark = "…保有中"
         lines.append(f"{r['date_et'][5:]} {r['symbol'].split(':')[-1]} {mark} {pl:+,.0f}$")
+    a_pl = a_done = 0.0
+    for r in hs:
+        try:
+            if r.get("a_r") not in ("", None):
+                v = float(r["a_r"]) * (float(r["price"]) - float(r["stop"])) * shares
+                a_pl += v
+                a_done += r.get("a_outcome") == "done"
+        except (KeyError, ValueError):
+            pass
+    head_a = f"\n作者型の出口（2Rで1/3利確→Lowバンド割れまで保有・最長60日）：**{a_pl:+,.0f}$**（決着 {int(a_done)}件、残りは含み）"
     head = (f"決着 {nw + nl + nt}件（目標 {nw}・損切り {nl}・10日経過 {nt}）：**{done_pl:+,.0f}$**　"
             f"保有中 {len(hs) - nw - nl - nt}件の含み：{open_pl:+,.0f}$　合計：**{done_pl + open_pl:+,.0f}$**")
     tail = lines[-12:]
-    return head + "\n" + "\n".join(tail) + (f"\n…ほか {len(lines) - 12} 件" if len(lines) > 12 else "")
+    return head + head_a + "\n" + "\n".join(tail) + (f"\n…ほか {len(lines) - 12} 件" if len(lines) > 12 else "")
 
 
 if __name__ == "__main__":

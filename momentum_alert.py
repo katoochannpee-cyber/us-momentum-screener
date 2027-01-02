@@ -67,6 +67,7 @@ CFG = {
     "bo_max_fetch": 80,    # ベース上抜け：日足を取りに行く最大銘柄数（RSの高い順）     # ベース上抜け：引けの何分前から判定するか（終値に近い値で確認する）
     "trim_x": 7.0,         # 50日ATR倍率がこの倍以上でトリミング目安（作者のNTSKの利確基準）
     "trim_days": 10,       # トリミング目安：過去何日の本命を見るか
+    "risk_max": 5.0,       # 損切りまでの幅がこの%を超えたら⚠️（作者：5%超の損失は原則避ける）
     "rvol_min": 1.5,       # 同時刻比の出来高がこの倍率以上で加点
     "gap_pct": 1.0,        # QQQがこの%以上ギャップアップした日は注意の印
     "chase_atr": 0.5,      # 合図時の価格が 買いレンジ上限＋この×ATR を超えたら追いかけ買いとして通知しない
@@ -325,6 +326,7 @@ def honmei_score(c: dict, sigs: list[str]) -> float:
     px = r["close"]
     risk_pct = (px - z["lo"]) / px * 100 if px else 99
     sc -= max(0, (risk_pct - 4) / 2)                                     # リスク%が大きいほど減点
+    sc -= 2 if risk_pct > CFG["risk_max"] else 0                         # 作者の基準（損失5%超は原則避ける）を超えたら大きく減点
     return round(sc, 2)
 
 
@@ -542,7 +544,10 @@ def signal_embed(c: dict, sigs: list[str]) -> dict:
         "color": 0x9CA3AF if skip else 0xEAB308 if c.get("turn") else (0xF59E0B if c.get("honmei") else 0x22C55E),
         "fields": ([{"name": "⛔ 見送り理由", "value": " / ".join(skip), "inline": False}] if skip else [])
                   + ([{"name": "⚠️ 注意", "value": c["gap"], "inline": False}] if c.get("gap") else [])
-                  + ([{"name": "⚠️ 地合いフィルター中", "value": c["turn"], "inline": False}] if c.get("turn") else []) + [
+                  + ([{"name": "⚠️ 地合いフィルター中", "value": c["turn"], "inline": False}] if c.get("turn") else [])
+                  + ([{"name": "⚠️ 損切り幅が大きい", "inline": False,
+                       "value": f"損切りまで {risk / px * 100:.1f}%（作者の基準 {CFG['risk_max']:.0f}%超）→ 株数を減らすか、押しを待つ"}]
+                     if px and risk / px * 100 > CFG["risk_max"] else []) + [
             {"name": "現在値", "value": f"{px:.2f}", "inline": True},
             {"name": "R2Gライン（前日終値）", "value": f"{c1:.2f}", "inline": True},
             {"name": "前日高値", "value": f"{h1:.2f}", "inline": True},

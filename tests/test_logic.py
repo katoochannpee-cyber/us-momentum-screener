@@ -131,3 +131,20 @@ def test_judge_gaps():
     # 合図の日に終値で割れたら終値で決済
     j = ev.judge(104, 100, 112, [(D(2026,12,1),105,98,99,103)], D(2026,12,1))
     assert j["outcome"] == "loss" and j["r"] == -1.25
+
+
+def test_judge_author():
+    import evaluate as ev
+    D = dt.date
+    base = [(D(2026,11,1)+dt.timedelta(days=i), 101, 99, 100, 100) for i in range(30)]
+    sig = D(2026,12,1)
+    # 合図100・損切り96（R=4）・目標108。2日目に108到達→1/3利確、その後 上昇して Lowバンド割れで決済
+    bars = base + [(sig,101,99,100,100),(D(2026,12,2),109,104,108,105),(D(2026,12,3),115,110,114,110),
+                   (D(2026,12,4),114,90,91,113)]
+    j = ev.judge_author(100, 96, bars, sig)
+    assert j["a_outcome"] == "done" and j["a_days"] == 3
+    # 1/3×(+2R) ＋ 2/3×建値ストップ(0R) … 4日目は安値90で建値100を割る → 0R
+    assert abs(j["a_r"] - 0.67) < 0.01
+    # 窓を開けて損切り割れ
+    bars2 = base + [(sig,101,99,100,100),(D(2026,12,2),95,90,92,94)]
+    assert ev.judge_author(100, 96, bars2, sig)["a_r"] == -1.5
